@@ -28,6 +28,10 @@ checkout is required. For machine-readable stdout use
 - src/audit.js converts decimal strings to integer units without floating point.
   Every offer in every HTTP 402 PAYMENT-REQUIRED header must advertise x402 v2
   exact with the configured Kite network, token, receiver and route amount.
+- Each offer needs a positive safe integer maxTimeoutSeconds. Optional
+  offer extra and top-level extensions must be JSON objects when present.
+- Each quote must identify the requested route in resource.url, including
+  the exact query string. A quote for another route fails even at the same price.
 - src/cli.js emits a JSON report and process exit status for CI. Route failures
   are isolated. A matching first offer cannot hide a conflicting second offer.
 
@@ -41,7 +45,7 @@ recent and nearby. To reproduce a failure, change only the first price to
 One strict asset/receiver policy per file. Intentional multi-token offers need
 a different policy model. Only trusted operator-supplied URLs should be used.
 No redirects, authenticated routes, payment signing, settlement, exchange-rate
-checks, resource binding or verification of paid content. A correct quote
+checks or verification of paid content. A correct quote
 does not prove that a service will deliver. Mainnet is configurable but has
 not been live-tested. Offline tests use synthetic responses.
 

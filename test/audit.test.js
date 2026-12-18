@@ -5,11 +5,15 @@ import {compile, compare} from '../src/audit.js';
 import {audit} from '../src/network.js';
 import policy from '../policy.example.json' with {type:'json'};
 
-const [route] = compile(policy);
-const offer = {network:policy.network, scheme:'exact', asset:policy.asset,
+const [route, nearby] = compile(policy);
+const offer = {maxTimeoutSeconds:60, network:policy.network, scheme:'exact', asset:policy.asset,
   payTo:policy.payTo, amount:'10000000000000000'};
-const challenge = {x402Version:2, accepts:[offer]};
-const header = Buffer.from(JSON.stringify(challenge)).toString('base64');
+const challenge = {x402Version:2, resource:{url:route.url}, accepts:[offer]};
+
+function quoted(url) {
+  const header = Buffer.from(JSON.stringify({...challenge, resource:{url}})).toString('base64');
+  return new Response(null, {status:402,headers:{'payment-required':header}});
+}
 
 test('prices remain exact above safe integer range and down to one base unit', () => {
   assert.equal(route.amount, offer.amount);
@@ -22,6 +26,8 @@ test('prices remain exact above safe integer range and down to one base unit', (
 test('reject unsafe policies before network access', async () => {
   let calls = 0;
   for (const patch of [{network:'eip155:1'}, {asset:'0x1'}, {payTo:'0x'+'0'.repeat(40)},
+    {routes:[{...policy.routes[0],url:route.url+'#'}]},
+    {routes:[{...policy.routes[0],url:[route.url]}]},
     {decimals:37}, {routes:[]}, {routes:[policy.routes[0],policy.routes[0]]},
     {routes:[{...policy.routes[0],url:'https://user:secret@example.com'}]}])
     await assert.rejects(audit({...policy,...patch}, 500, () => calls++));
@@ -34,7 +40,7 @@ test('a matching first offer cannot mask a different second offer', () => {
     const accepts = [offer,{...offer,[key]:'wrong'}];
     assert.deepEqual(compare(policy, route, {...challenge, accepts}), ['accepts[1].'+key]);
   }
-  assert.deepEqual(compare(policy,route,{x402Version:1,accepts:[]}), ['x402Version','accepts']);
+  assert.deepEqual(compare(policy,route,{...challenge,x402Version:1,accepts:[]}), ['x402Version','accepts']);
 });
 
 function fixture({id='0x940', decimals=18, first, log=[]} = {}) {
@@ -43,7 +49,7 @@ function fixture({id='0x940', decimals=18, first, log=[]} = {}) {
     log.push([url,init]);
     if (init.method === 'GET') {
       if (++gets === 1 && first) return first();
-      return new Response(null, {status:402,headers:{'payment-required':header}});
+      return quoted(url);
     }
     const {method} = JSON.parse(init.body);
     const result = method === 'eth_chainId' ? id : '0x'+decimals.toString(16).padStart(64,'0');
@@ -84,4 +90,57 @@ test('isolates failed routes and omits response contents from errors', async () 
 
 test('missing CLI argument exits with a configuration error', () => {
   assert.equal(spawnSync(process.execPath,['src/cli.js']).status,2);
+});
+
+test('a same-price nearby quote cannot satisfy recent', async () => {
+  const report = await audit(policy, 1000, fixture({first:() => quoted(nearby.url)}));
+  assert.equal(report.ok, false);
+  assert.deepEqual(report.results.map(row => row.issues), [['resource.url'], []]);
+  assert.ok(!JSON.stringify(report).includes('latitude'));
+});
+
+test('resource must identify the full requested URL including the ordered query', () => {
+  for (const url of [undefined, null, [nearby.url], '/nearby', 'invalid',
+    nearby.url.replace('https:', 'http:'), nearby.url.replace('quakepay', 'other'),
+    nearby.url.split('?')[0], nearby.url.replace('35', '36'),
+    nearby.url.replace('latitude=35&longitude=139','longitude=139&latitude=35'),
+    nearby.url + '#fragment', nearby.url.replace('https://','https://user@')]) {
+    assert.deepEqual(compare(policy, nearby, {...challenge, resource:{url}}), ['resource.url']);
+  }
+  assert.deepEqual(compare(policy, route, {...challenge, resource:undefined, accepts:[]}),
+    ['resource.url','accepts']);
+});
+
+test('each offer needs a positive safe integer timeout and object metadata if present', () => {
+  for (const maxTimeoutSeconds of [undefined, null, false, '60', 0, -1, 1.5, 2**53]) {
+    const accepts = [offer, {...offer, maxTimeoutSeconds}];
+    assert.deepEqual(compare(policy, route, {...challenge, accepts}), ['accepts[1].maxTimeoutSeconds']);
+  }
+  for (const extra of [null, [], 'secret', 1]) {
+    assert.deepEqual(compare(policy, route, {...challenge, accepts:[{...offer, extra}]}), ['accepts[0].extra']);
+  }
+  assert.deepEqual(compare(policy, route, {...challenge, accepts:[{...offer, extra:{name:'token'}}]}), []);
+});
+
+test('malformed containers produce one diagnostic per invalid object', () => {
+  for (const value of [null, [], 'secret', 1, false]) {
+    assert.deepEqual(compare(policy, route, value), ['challenge']);
+    assert.deepEqual(compare(policy, route, {...challenge, accepts:[value, offer]}), ['accepts[0]']);
+    assert.deepEqual(compare(policy, route, {...challenge, extensions:value}), ['extensions']);
+  }
+});
+
+test('invalid wire representations fail locally without leaking payloads', async () => {
+  const valid = Buffer.from(JSON.stringify(challenge)).toString('base64');
+  const invalidUtf8 = Buffer.concat([Buffer.from('{"secret":"'), Buffer.from([255]), Buffer.from('"}')]);
+  for (const raw of [valid+'=', valid+', '+valid, invalidUtf8.toString('base64'),
+    Buffer.from('{"secret":').toString('base64'), 'A'.repeat(16388)]) {
+    const first = () => new Response(null,{status:402,headers:{'payment-required':raw}});
+    const report = await audit(policy,1000,fixture({first}));
+    assert.equal(report.ok,false);
+    assert.equal(report.results[0].error, raw.length > 16384
+      ? 'missing or oversize payment-required' : 'invalid payment-required');
+    assert.deepEqual(report.results[1].issues, []);
+    assert.ok(!JSON.stringify(report).includes(raw));
+  }
 });

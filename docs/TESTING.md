@@ -2,7 +2,9 @@
 
 Use Node 22.12+ and run npm test and npm run build. The first runs offline
 unit and integration fixtures for input bounds, precision, offer order,
-chain drift, malformed responses, timeout isolation and CLI errors. The
+chain drift, resource mismatches, invalid offer timeouts, metadata types,
+oversized headers, bad base64, invalid UTF-8, malformed JSON, timeout
+isolation and CLI errors. The
 second checks JS syntax and previews the npm distribution. No transpiler
 is needed. CI runs both without accessing payment services.
 

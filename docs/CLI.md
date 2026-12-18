@@ -13,6 +13,20 @@ Prices are positive token strings such as "0.01", within uint256 after
 conversion. Exponents, rounding and excess fractional digits are rejected.
 Use independently verified addresses. Never include secrets in URLs.
 
+Starting in 0.2.0, the quote's resource.url must be a string identical to
+the request URL produced by JavaScript's new URL(policyRoute.url).href.
+The audit compares the returned string as supplied. A missing URL, a
+different path, reordered query parameters or a different encoding fails
+with the issue `resource.url`. The report omits both URLs. The auditor
+never requests the URL supplied by a quote.
+
+The strict audit policy requires a JSON object for the challenge and for
+each entry in the non-empty accepts array. A malformed object produces
+`challenge` or `accepts[i]`. Each maxTimeoutSeconds must be a positive
+safe integer in seconds, independent of the local KITE_TIMEOUT_MS setting.
+Optional top-level extensions and per-offer extra must be objects. The
+audit does not validate their internal, scheme-specific fields.
+
 Example of a single-route failure with a changed receiver in the second offer:
 
 ~~~json
