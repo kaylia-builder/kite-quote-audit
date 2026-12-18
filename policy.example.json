@@ -1,0 +1,10 @@
+{
+  "network": "eip155:2368",
+  "asset": "0x8E04D099b1a8Dd20E6caD4b2Ab2B405B98242ec9",
+  "decimals": 18,
+  "payTo": "0x1617Ae836b163d055DFa0655D9100f35864953f0",
+  "routes": [
+    {"name": "recent", "url": "https://quakepay-x402.vercel.app/v1/earthquakes/recent", "price": "0.01"},
+    {"name": "nearby", "url": "https://quakepay-x402.vercel.app/v1/earthquakes/nearby?latitude=35&longitude=139&radiusKm=250", "price": "0.01"}
+  ]
+}

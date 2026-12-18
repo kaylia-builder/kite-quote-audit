@@ -1,0 +1,18 @@
+# Verification and deployment
+
+Use Node 22.12+ and run npm test and npm run build. The first runs offline
+unit and integration fixtures for input bounds, precision, offer order,
+chain drift, malformed responses, timeout isolation and CLI errors. The
+second checks JS syntax and previews the npm distribution. No transpiler
+is needed. CI runs both without accessing payment services.
+
+Deploy by checking out a reviewed revision in a Node runner, supplying a
+trusted policy outside the checkout and running
+`node src/cli.js /absolute/path/to/policy.json`. Retain stdout and the
+exit status. Never run untrusted PR policies against internal networks.
+For a live smoke test follow the README. No listening service is needed.
+
+On timeout check outbound HTTPS and RPC availability. On decimals mismatch
+verify the chain and contract independently before changing policy. On
+HTTP 200 check whether the endpoint is still paywalled. On amount drift
+compare the advertised atomic units to the agreed token price.

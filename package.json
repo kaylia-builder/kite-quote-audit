@@ -1,0 +1,14 @@
+{
+  "name": "kite-quote-audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "audit:quotes": "node --env-file-if-exists=.env src/cli.js",
+    "test": "node --test",
+    "build": "node --check src/cli.js && node --check src/audit.js && node --check src/network.js && npm pack --dry-run"
+  },
+  "files": ["src", "policy.example.json", "docs", "CHANGELOG.md", "CONTRIBUTING.md"]
+}

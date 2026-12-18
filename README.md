@@ -1,0 +1,50 @@
+# Kite Quote Audit
+
+A read-only release check for teams shipping Kite x402 APIs. Catch a changed
+receiver, wrong token, or accidental price change across several GET routes
+before pointing agents at a release. No account, private key or wallet required.
+
+## Run
+
+Use Node.js 22.12+ with npm. Clone the repository and enter its directory.
+There are no third-party dependencies or install step.
+
+~~~sh
+cp .env.example .env
+cp policy.example.json policy.json
+npm run audit:quotes -- policy.json
+~~~
+
+This makes real HTTPS requests. The sample queries Kite testnet and two public
+QuakePay routes. QuakePay is an external demonstration target. No server
+checkout is required. For machine-readable stdout use
+`node src/cli.js policy.json` (export environment variables in the shell).
+
+## What is verified
+
+- src/network.js queries eth_chainId and the ERC-20 decimals() function
+  (eth_call selector 0x313ce567) on the selected Kite RPC. A mismatch fails
+  the report even when all offers match.
+- src/audit.js converts decimal strings to integer units without floating point.
+  Every offer in every HTTP 402 PAYMENT-REQUIRED header must advertise x402 v2
+  exact with the configured Kite network, token, receiver and route amount.
+- src/cli.js emits a JSON report and process exit status for CI. Route failures
+  are isolated. A matching first offer cannot hide a conflicting second offer.
+
+The example uses eip155:2368, 18-decimal testnet PYUSD and 0.01 tokens.
+On 2026-12-18 a live run returned chain 0x940, decimals 18 and no issues for
+recent and nearby. To reproduce a failure, change only the first price to
+"0.02". With unchanged quotes expect accepts[0].amount and exit 1.
+
+## Scope
+
+One strict asset/receiver policy per file. Intentional multi-token offers need
+a different policy model. Only trusted operator-supplied URLs should be used.
+No redirects, authenticated routes, payment signing, settlement, exchange-rate
+checks, resource binding or verification of paid content. A correct quote
+does not prove that a service will deliver. Mainnet is configurable but has
+not been live-tested. Offline tests use synthetic responses.
+
+[CLI and policy](docs/CLI.md) · [Architecture](docs/ARCHITECTURE.md) ·
+[Testing and deployment](docs/TESTING.md) · [Contributing](CONTRIBUTING.md) ·
+[Changes](CHANGELOG.md) · [MIT](LICENSE)
