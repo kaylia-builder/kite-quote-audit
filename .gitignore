@@ -2,3 +2,4 @@
 policy.json
 *.tgz
 node_modules/
+*.snapshot.json

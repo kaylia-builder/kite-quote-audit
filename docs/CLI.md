@@ -38,3 +38,50 @@ Exit 0 means all checks passed. Exit 1 means drift or unavailable evidence.
 Inspect chain.error and each route's error or issues. Indexes start at zero.
 Exit 2 indicates invalid invocation, unreadable file or invalid configuration.
 Only an HTTP 402 with a canonical standard base64 UTF-8 JSON header is supported.
+
+## Snapshots
+
+Append either `--snapshot FILE` or `--baseline FILE` after the policy path.
+Without either flag the original report format is unchanged.
+
+- Snapshot mode creates a new file only after every check passes. Existing
+  files are never overwritten. Choose a private path such as before.snapshot.json.
+- Baseline mode reads a trusted version 1 snapshot before network access.
+  It adds a changes array to stdout. An empty array means no observed changes.
+  Always check ok too, since RPC failures can leave chain metadata unavailable.
+- Exit 1 indicates policy failure, unavailable evidence or drift. Exit 2
+  includes malformed snapshots, unsupported versions and file write errors.
+
+Routes match by policy name. A rename appears as removed and added. Other
+statuses are unavailable (no comparable offer list), countChanged (offer
+counts and changed fields), and changed (field names for equal
+offer counts). Network and decimal changes appear as top-level field entries.
+Example when only one timeout changed:
+
+~~~json
+{"highestSeverity":"low","changes":[{"name":"recent","status":"changed","fields":["maxTimeoutSeconds"],"severity":"low"}]}
+~~~
+
+For an intentional change, review the new policy and observed response,
+then save to a new filename and update your CI baseline reference.
+Keep snapshots private. Names, timestamps, network, decimals and counts
+are visible, and predictable hashed values can be guessed.
+
+### Baseline severity
+
+| Severity | Change |
+| --- | --- |
+| critical | Receiver, asset, network, scheme or token decimals |
+| high | Amount, resource URL, removed route or unavailable quote |
+| medium | Added route or changed offer count |
+| low | Offer timeout |
+
+Each change takes the highest applicable level. When counts differ, fields
+lists differences in distinct values, so adding a duplicate alone is medium.
+Adding an offer with a different receiver is critical. With equal counts,
+timeout frequency changes also count. Offer order is ignored.
+
+highestSeverity is the maximum across changes, or null for an empty list.
+It covers baseline differences only. Always use ok or the exit code for
+CI because a policy or RPC error can fail an audit without any drift.
+All severities fail the comparison.

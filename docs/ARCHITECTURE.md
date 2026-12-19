@@ -12,3 +12,13 @@ allows route diagnostics, with an overall failed status.
 Develop locally by changing the pure comparison rules first, adding a
 fixture in test/audit.test.js, then running npm test and npm run build.
 The injected fetch function separates offline fixtures from the real CLI.
+
+Snapshot mode observes the same decoded challenge used by compare. No
+additional requests are made. src/snapshot.js stores SHA-256 fingerprints
+of the resource URL and sorted distinct per-field values for scheme, network,
+asset, payTo, amount and maxTimeoutSeconds. Addresses are lowercased.
+A separate digest preserves repeated timeout values when counts match.
+A passing single-policy baseline fixes all offer terms except timeout,
+so sorting preserves the relevant differences across reordered offers.
+Extra metadata and extensions are outside the comparison. Fingerprints
+support equality checks only. Protect the baseline from unauthorized edits.

@@ -56,7 +56,7 @@ async function quote(send, route) {
   }
 }
 
-export async function audit(policy, timeout = 12000, fetcher = fetch) {
+export async function audit(policy, timeout = 12000, fetcher = fetch, observe) {
   const routes = compile(policy);
   if (!Number.isInteger(timeout) || timeout < 100 || timeout > 60000) throw Error('invalid timeout');
   const send = (url, init) => fetcher(url, {...init, redirect:'error', signal:AbortSignal.timeout(timeout)});
@@ -66,7 +66,9 @@ export async function audit(policy, timeout = 12000, fetcher = fetch) {
   const results = [];
   for (const route of routes) {
     try {
-      const issues = compare(policy, route, await quote(send, route));
+      const challenge = await quote(send, route);
+      const issues = compare(policy, route, challenge);
+      observe?.(route.name, challenge);
       results.push({name:route.name, expectedAtomic:route.amount, issues});
     } catch (error) {
       results.push({name:route.name, error:reason(error)});

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-19
+
+- Rank baseline changes by severity and report the highest level. Detect
+  payment term changes even when the number of offers also changes.
+- Save fingerprint snapshots of passing audits with --snapshot.
+- Compare live quotes to an earlier baseline with --baseline. Report route,
+  chain and payment term changes and fail CI on drift.
+
 ## 0.2.0 — 2026-12-18
 
 - Require resource.url to match the full request URL. Missing or mismatched

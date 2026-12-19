@@ -20,6 +20,22 @@ QuakePay routes. QuakePay is an external demonstration target. No server
 checkout is required. For machine-readable stdout use
 `node src/cli.js policy.json` (export environment variables in the shell).
 
+## Compare releases
+
+Save a passing audit before a deployment and check the same routes afterward.
+
+~~~sh
+node src/cli.js policy.example.json --snapshot before.snapshot.json
+node src/cli.js policy.example.json --baseline before.snapshot.json
+~~~
+
+The second command checks both the current policy and the saved observations.
+A timeout change from 60 to 90 seconds passes the positive-integer check
+but appears in `changes` and returns exit 1. Use a fresh filename for each
+approved baseline. Each change carries a severity from low to critical.
+Review highestSeverity first, then check the affected routes. Any drift
+fails the check regardless of severity. See [snapshot details](docs/CLI.md#snapshots).
+
 ## What is verified
 
 - src/network.js queries eth_chainId and the ERC-20 decimals() function

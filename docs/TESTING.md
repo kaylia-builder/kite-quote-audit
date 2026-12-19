@@ -18,3 +18,12 @@ On timeout check outbound HTTPS and RPC availability. On decimals mismatch
 verify the chain and contract independently before changing policy. On
 HTTP 200 check whether the endpoint is still paywalled. On amount drift
 compare the advertised atomic units to the agreed token price.
+
+test/snapshot.test.js checks route membership, field drift, reordered
+offers and invalid baselines. Its CLI test injects a fake fetch into child
+processes and verifies file creation, overwrite refusal and exit codes.
+For a live comparison run the two commands under Compare releases in the
+README and inspect both ok and changes.
+Severity tests cover mixed fields, additional offers with changed receivers,
+duplicate offers, timeout frequency and the CLI summary for stable and
+changed quotes.
