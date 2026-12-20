@@ -20,6 +20,21 @@ QuakePay routes. QuakePay is an external demonstration target. No server
 checkout is required. For machine-readable stdout use
 `node src/cli.js policy.json` (export environment variables in the shell).
 
+## Open a standalone HTML report
+
+~~~sh
+node src/cli.js policy.example.json --html quotes.audit.html
+~~~
+
+Open the new file locally. It shows chain verification and route policy
+results. Add `--baseline before.snapshot.json` before `--html` to include
+drift severity and changed fields. JSON still goes to stdout.
+
+The manual [Live quote report](.github/workflows/report.yml) workflow runs
+the public testnet example and keeps the HTML artifact for seven days,
+including on audit failure. Run it on a trusted revision only. Push and
+pull request checks remain offline.
+
 ## Compare releases
 
 Save a passing audit before a deployment and check the same routes afterward.

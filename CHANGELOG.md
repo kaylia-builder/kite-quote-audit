@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — 2026-12-20
+
+- Add standalone HTML reports for policy checks and baseline drift.
+- Add a manual GitHub Actions workflow that retains failed audit reports.
+
 ## 0.3.0 — 2026-12-19
 
 - Rank baseline changes by severity and report the highest level. Detect

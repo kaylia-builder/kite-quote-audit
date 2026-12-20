@@ -85,3 +85,16 @@ highestSeverity is the maximum across changes, or null for an empty list.
 It covers baseline differences only. Always use ok or the exit code for
 CI because a policy or RPC error can fail an audit without any drift.
 All severities fail the comparison.
+
+### HTML output
+
+Append `--html FILE` last, optionally after the snapshot or baseline pair.
+Use a fresh filename for every run. The file is created exclusively with
+owner-only permissions on POSIX. A completed audit writes HTML for exit
+codes 0 and 1. Invalid arguments or a report write failure return 2.
+A successfully saved snapshot remains on disk if HTML writing then fails.
+
+The report is script-free and has no external dependencies. It includes
+route names, expected atomic amounts and diagnostics. Review before sharing.
+The policy pass count excludes baseline and chain checks, so all routes
+can match policy while the overall audit fails.

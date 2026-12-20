@@ -49,7 +49,7 @@ test('CLI creates private snapshots once, detects drift and preserves exit codes
   const dir = mkdtempSync(join(tmpdir(),'quote-test-'));
   t.after(() => rmSync(dir,{recursive:true,force:true}));
   const file = join(dir,'base.json');
-  function run(mode, patch={}, target=file) {
+  function run(mode, patch={}, target=file, ...flags) {
     const mock = `globalThis.fetch = async (url, init) => {
       if (init.method === 'POST') return Response.json({jsonrpc:'2.0',id:1,
         result:JSON.parse(init.body).method === 'eth_chainId' ? '0x940' : '0x'+(18).toString(16).padStart(64,'0')});
@@ -57,7 +57,7 @@ test('CLI creates private snapshots once, detects drift and preserves exit codes
       return new Response(null,{status:402,headers:{'payment-required':Buffer.from(JSON.stringify(q)).toString('base64')}});
     }`;
     return spawnSync(process.execPath,['--import','data:text/javascript,'+encodeURIComponent(mock),
-      'src/cli.js','policy.example.json',mode,target],{encoding:'utf8'});
+      'src/cli.js','policy.example.json',mode,target,...flags],{encoding:'utf8'});
   }
   assert.equal(run('--snapshot',{amount:'1'}).status,1);
   assert.equal(existsSync(file),false);
@@ -69,7 +69,15 @@ test('CLI creates private snapshots once, detects drift and preserves exit codes
   const stable = run('--baseline');
   assert.equal(stable.status,0);
   assert.equal(JSON.parse(stable.stdout).highestSeverity,null);
-  const drift = run('--baseline',{maxTimeoutSeconds:90});
+  const html = join(dir,'report.html');
+  const drift = run('--baseline',{maxTimeoutSeconds:90},file,'--html',html);
+  const content = readFileSync(html,'utf8');
+  assert.match(content,/Audit failed/);
+  assert.match(content,/maxTimeoutSeconds/);
+  assert.ok(!content.includes(url));
+  assert.equal(run('--html',{},html).status,2);
+  assert.equal(readFileSync(html,'utf8'),content);
+  assert.equal(run('--html',{},join(dir,'pass.html')).status,0);
   assert.equal(drift.status,1);
   assert.equal(JSON.parse(drift.stdout).highestSeverity,'low');
   assert.deepEqual(JSON.parse(drift.stdout).changes.map(c=>c.fields),[['maxTimeoutSeconds'],['maxTimeoutSeconds']]);
