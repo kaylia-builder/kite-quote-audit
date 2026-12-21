@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 — 2026-12-21
+
+- Compare two version 1 snapshots offline with `--compare BEFORE AFTER`.
+  Reuse live drift severity and exit codes in JSON and standalone HTML.
+- Include two synthetic snapshots for a reproducible review without RPC or API access.
+
 ## 0.4.0 — 2026-12-20
 
 - Add standalone HTML reports for policy checks and baseline drift.

@@ -46,10 +46,14 @@ export function validate(snapshot) {
   return snapshot;
 }
 
+function terms(report, observations) {
+  return {network:report.network, decimals:report.chain.decimals,
+    routes:report.results.map(({name}) => ({name,...observations.get(name)}))};
+}
+
 export function snapshot(report, observations) {
   if (!report.ok) throw Error('failed audit');
-  return validate({version:1, createdAt:new Date().toISOString(), network:report.network,
-    decimals:report.chain.decimals, routes:report.results.map(({name}) => ({name,...observations.get(name)}))});
+  return validate({version:1, createdAt:new Date().toISOString(), ...terms(report, observations)});
 }
 
 const levels = ['critical','high','medium','low'];
@@ -70,17 +74,33 @@ function classify(change) {
 }
 
 export function diff(previous, report, observations) {
+  return compareTerms(previous, terms(report, observations));
+}
+
+function summary({createdAt, network, decimals, routes}) {
+  return {createdAt:new Date(createdAt).toISOString(), network, decimals, routeCount:routes.length};
+}
+
+export function compareSnapshots(previous, current) {
+  validate(previous);
+  validate(current);
+  const changes = compareTerms(previous, current);
+  return {mode:'offline', ok:changes.length === 0, before:summary(previous), after:summary(current),
+    highestSeverity:highestSeverity(changes), changes};
+}
+
+function compareTerms(previous, current) {
   const changes = [];
-  if (previous.network !== report.network) changes.push({field:'network'});
-  if (report.chain.decimals !== undefined && previous.decimals !== report.chain.decimals)
+  if (previous.network !== current.network) changes.push({field:'network'});
+  if (current.decimals !== undefined && previous.decimals !== current.decimals)
     changes.push({field:'decimals'});
   const old = new Map(previous.routes.map(row => [row.name,row]));
-  for (const {name} of report.results) {
+  for (const after of current.routes) {
+    const {name} = after;
     const before = old.get(name);
-    const after = observations.get(name);
     old.delete(name);
     if (!before) changes.push({name,status:'added'});
-    else if (!after) changes.push({name,status:'unavailable'});
+    else if (!after.hashes) changes.push({name,status:'unavailable'});
     else {
       const changed = fields.filter(key => before.hashes[key] !== after.hashes[key]);
       if (before.count !== after.count)

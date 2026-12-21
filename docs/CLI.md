@@ -42,7 +42,7 @@ Only an HTTP 402 with a canonical standard base64 UTF-8 JSON header is supported
 ## Snapshots
 
 Append either `--snapshot FILE` or `--baseline FILE` after the policy path.
-Without either flag the original report format is unchanged.
+Without either flag the live report format is unchanged.
 
 - Snapshot mode creates a new file only after every check passes. Existing
   files are never overwritten. Choose a private path such as before.snapshot.json.
@@ -86,15 +86,37 @@ It covers baseline differences only. Always use ok or the exit code for
 CI because a policy or RPC error can fail an audit without any drift.
 All severities fail the comparison.
 
-### HTML output
+## Offline comparison
 
-Append `--html FILE` last, optionally after the snapshot or baseline pair.
+~~~sh
+node src/cli.js --compare BEFORE AFTER [--html FILE]
+~~~
+
+Supply two trusted version 1 snapshots created with `--snapshot`. The first
+is the baseline regardless of timestamps. Argument order determines which
+routes are added or removed. Route order and capture times do not affect
+drift. No policy, timeout setting, RPC or HTTP access is needed. Do not mix
+`--compare` with `--baseline` or `--snapshot`. Prefix filenames beginning
+with `--` with a directory such as `./`.
+
+JSON includes `mode: "offline"`, `before` and `after` summaries (UTC time,
+network, decimals and route count), `changes`, `highestSeverity` and `ok`.
+The same severity rules apply as in live comparisons. Exit 0 means the saved
+terms match, 1 indicates drift, and 2 indicates an input or output error.
+Snapshots contain fingerprints, so changes identify fields without revealing
+their original values. This check cannot establish snapshot authenticity,
+current availability or compliance with today's policy.
+
+## HTML output
+
+Append `--html FILE` last in either live or offline mode.
 Use a fresh filename for every run. The file is created exclusively with
 owner-only permissions on POSIX. A completed audit writes HTML for exit
 codes 0 and 1. Invalid arguments or a report write failure return 2.
 A successfully saved snapshot remains on disk if HTML writing then fails.
 
-The report is script-free and has no external dependencies. It includes
+The report is script-free and has no external dependencies. Offline reports
+show snapshot summaries and differences. Live reports include
 route names, expected atomic amounts and diagnostics. Review before sharing.
 The policy pass count excludes baseline and chain checks, so all routes
 can match policy while the overall audit fails.

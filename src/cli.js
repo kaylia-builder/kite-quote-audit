@@ -1,16 +1,28 @@
-import {render} from './html.js';
 import {readFile, writeFile} from 'node:fs/promises';
+import {render} from './html.js';
 import {audit} from './network.js';
-import {diff, fingerprint, highestSeverity, snapshot, validate} from './snapshot.js';
+import {compareSnapshots, diff, fingerprint, highestSeverity, snapshot, validate} from './snapshot.js';
 
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
-const args = process.argv.slice(2);
-const html = args.length >= 3 && args.at(-2) === '--html' ? args.splice(-2)[1] : undefined;
-const [policyPath, mode, path] = args;
-let error = 'Usage: node src/cli.js policy.json [--snapshot FILE | --baseline FILE] [--html FILE]';
-try {
-  if (html === '' || args.length !== 1 && !(args.length === 3 && path &&
-      ['--snapshot','--baseline'].includes(mode))) throw Error();
+const usage = `Usage: node src/cli.js policy.json [--snapshot FILE | --baseline FILE] [--html FILE]
+       node src/cli.js --compare BEFORE AFTER [--html FILE]`;
+const isFile = value => value && !value.startsWith('--');
+
+function parse(args) {
+  const html = args.at(-2) === '--html' ? args.splice(-2)[1] : undefined;
+  if (html !== undefined && !isFile(html)) throw Error();
+  if (args[0] === '--compare') {
+    if (args.length !== 3 || !args.slice(1).every(isFile)) throw Error();
+    return {before:args[1], after:args[2], html};
+  }
+  const [policyPath, mode, path] = args;
+  if (!isFile(policyPath) || (args.length !== 1 &&
+      !(args.length === 3 && ['--snapshot','--baseline'].includes(mode) && isFile(path)))) throw Error();
+  return {policyPath, mode, path, html};
+}
+
+let error = usage;
+async function live({policyPath, mode, path}) {
   error = 'Cannot read or validate baseline.';
   const previous = mode === '--baseline' ? validate(await readJson(path)) : null;
   error = 'Check policy file, route fields and KITE_TIMEOUT_MS.';
@@ -28,9 +40,18 @@ try {
     await writeFile(path, JSON.stringify(snapshot(report, observations), null, 2)+'\n',
       {flag:'wx', mode:0o600});
   }
-  if (html) {
+  return report;
+}
+
+try {
+  const options = parse(process.argv.slice(2));
+  error = 'Cannot read or validate snapshots.';
+  const report = options.before
+    ? compareSnapshots(await readJson(options.before), await readJson(options.after))
+    : await live(options);
+  if (options.html) {
     error = 'Cannot create HTML report. Use a new writable file path.';
-    await writeFile(html, render(report), {flag:'wx', mode:0o600});
+    await writeFile(options.html, render(report), {flag:'wx', mode:0o600});
   }
   console.log(JSON.stringify(report, null, 2));
   process.exitCode = report.ok ? 0 : 1;

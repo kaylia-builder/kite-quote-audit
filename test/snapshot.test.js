@@ -81,6 +81,13 @@ test('CLI creates private snapshots once, detects drift and preserves exit codes
   assert.equal(drift.status,1);
   assert.equal(JSON.parse(drift.stdout).highestSeverity,'low');
   assert.deepEqual(JSON.parse(drift.stdout).changes.map(c=>c.fields),[['maxTimeoutSeconds'],['maxTimeoutSeconds']]);
+  const later = join(dir,'later.json');
+  assert.equal(run('--snapshot',{maxTimeoutSeconds:90},later).status,0);
+  const offline = spawnSync(process.execPath,['src/cli.js','--compare',file,later],{encoding:'utf8'});
+  assert.equal(offline.status,drift.status);
+  const liveReport = JSON.parse(drift.stdout);
+  const savedReport = JSON.parse(offline.stdout);
+  for (const key of ['ok','highestSeverity','changes']) assert.deepEqual(savedReport[key], liveReport[key]);
   assert.equal(readFileSync(file,'utf8'),original);
 });
 

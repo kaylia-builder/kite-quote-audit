@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-19T12:00:00.000Z",
+  "network": "eip155:2368",
+  "decimals": 18,
+  "routes": [
+    {
+      "name": "recent",
+      "count": 1,
+      "hashes": {
+        "resource.url": "a2314661305c81177d2fc3896590ed9a414ab515c6f731f29ff288c223b90620",
+        "scheme": "c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341",
+        "network": "de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb",
+        "asset": "43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd",
+        "payTo": "2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524",
+        "amount": "a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f",
+        "maxTimeoutSeconds": "b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602",
+        "timeoutList": "b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"
+      }
+    },
+    {
+      "name": "nearby",
+      "count": 1,
+      "hashes": {
+        "resource.url": "aedb92ae5fe113c59b1603c4039e30fd37df7930e88106cdde176b02104a1c98",
+        "scheme": "c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341",
+        "network": "de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb",
+        "asset": "43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd",
+        "payTo": "2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524",
+        "amount": "a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f",
+        "maxTimeoutSeconds": "b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602",
+        "timeoutList": "b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"
+      }
+    }
+  ]
+}

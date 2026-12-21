@@ -4,10 +4,24 @@ A read-only release check for teams shipping Kite x402 APIs. Catch a changed
 receiver, wrong token, or accidental price change across several GET routes
 before pointing agents at a release. No account, private key or wallet required.
 
-## Run
+## Try it offline
 
 Use Node.js 22.12+ with npm. Clone the repository and enter its directory.
 There are no third-party dependencies or install step.
+
+~~~sh
+node src/cli.js --compare examples/before.json examples/after.json --html demo.audit.html
+~~~
+
+Open `demo.audit.html` locally. These synthetic snapshots show a price
+change on `recent`, a timeout change on `nearby` and a new `risk` route.
+**Exit 1 is expected** because the comparison detects drift. Compare
+`examples/before.json` with itself for exit 0. Use a new HTML filename
+on each run or omit `--html` for JSON alone.
+
+![Offline report with three changes and a highest severity of high](docs/offline-comparison.png)
+
+## Run a live audit
 
 ~~~sh
 cp .env.example .env
@@ -50,6 +64,15 @@ but appears in `changes` and returns exit 1. Use a fresh filename for each
 approved baseline. Each change carries a severity from low to critical.
 Review highestSeverity first, then check the affected routes. Any drift
 fails the check regardless of severity. See [snapshot details](docs/CLI.md#snapshots).
+
+If you archived passing snapshots from both releases, review them without
+contacting either deployment. The first file is the baseline. An offline
+match only describes the saved observations. Run a live audit for current
+chain and route checks.
+
+~~~sh
+node src/cli.js --compare before.snapshot.json after.snapshot.json
+~~~
 
 ## What is verified
 

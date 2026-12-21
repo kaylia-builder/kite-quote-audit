@@ -4,8 +4,8 @@ Use Node 22.12+ and run npm test and npm run build. The first runs offline
 unit and integration fixtures for input bounds, precision, offer order,
 chain drift, resource mismatches, invalid offer timeouts, metadata types,
 oversized headers, bad base64, invalid UTF-8, malformed JSON, timeout
-isolation and CLI errors. The
-second checks JS syntax and previews the npm distribution. No transpiler
+isolation and CLI errors. The second checks JS syntax and previews the
+npm distribution. No transpiler
 is needed. CI runs both without accessing payment services.
 
 Deploy by checking out a reviewed revision in a Node runner, supplying a
@@ -27,3 +27,10 @@ README and inspect both ok and changes.
 Severity tests cover mixed fields, additional offers with changed receivers,
 duplicate offers, timeout frequency and the CLI summary for stable and
 changed quotes.
+
+test/offline.test.js runs the CLI with a fetch guard and an invalid live
+timeout. It checks both comparison directions, metadata redaction, stable
+terms, malformed input, file permissions and overwrite protection. For a
+manual check, run the offline example in the README. Expect exit 1 and
+three changes. The HTML should show the two snapshot times and no live
+verification results.

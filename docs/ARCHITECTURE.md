@@ -1,6 +1,6 @@
 # Architecture
 
-The CLI reads a local trusted policy once. compile in src/audit.js validates
+In live mode the CLI reads a local trusted policy once. compile in src/audit.js validates
 all routes before any requests and derives expected amounts using BigInt.
 The network map pins testnet to rpc-testnet.gokite.ai and mainnet to
 rpc.gokite.ai. src/network.js performs two sequential read-only RPC calls
@@ -22,3 +22,10 @@ A passing single-policy baseline fixes all offer terms except timeout,
 so sorting preserves the relevant differences across reordered offers.
 Extra metadata and extensions are outside the comparison. Fingerprints
 support equality checks only. Protect the baseline from unauthorized edits.
+
+Offline mode reads and validates two snapshots locally. Both modes use
+`compareTerms` to match routes by name and classify field changes. Live
+observations can lack fingerprints when a probe fails, producing an
+`unavailable` change. Saved snapshots require complete fingerprints.
+The offline renderer receives summary fields and changes only. It omits
+live verification results because no checks were made against a service.
