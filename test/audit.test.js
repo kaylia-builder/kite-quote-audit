@@ -144,3 +144,26 @@ test('invalid wire representations fail locally without leaking payloads', async
     assert.ok(!JSON.stringify(report).includes(raw));
   }
 });
+
+test('reports confirmed token precision drift even when the policy disagrees', async () => {
+  const report = await audit(policy, 1000, fixture({decimals:6}));
+  assert.equal(report.ok,false);
+  assert.deepEqual(report.chain,{chainId:'0x940',error:'token decimals mismatch',expectedDecimals:18,decimals:6});
+});
+
+test('price evidence keeps distinct amounts exact and omits unrelated or malformed values', async () => {
+  const first = () => new Response(null,{status:402,headers:{'payment-required':Buffer.from(
+    JSON.stringify({...challenge,accepts:[offer,{...offer,amount:'20000000000000000'},
+      {...offer,amount:'secret'},{...offer,amount:'3',asset:policy.payTo},
+      {...offer,amount:'4',network:'eip155:2366'},{...offer,amount:'9'.repeat(80)}]})).toString('base64')}});
+  const report = await audit(policy,1000,fixture({first}));
+  assert.deepEqual(report.results[0].quotedAtomic,[offer.amount,'20000000000000000']);
+  assert.doesNotMatch(JSON.stringify(report),/secret/);
+  assert.equal(report.ok,false);
+});
+
+test('help is a successful command and mentions the offline viewer', () => {
+  const help = spawnSync(process.execPath,['src/cli.js','--help'],{encoding:'utf8'});
+  assert.equal(help.status,0);
+  assert.match(help.stdout,/Compare.html/);
+});

@@ -1,7 +1,5 @@
-export const chains = new Map([
-  ['eip155:2368', 'https://rpc-testnet.gokite.ai'],
-  ['eip155:2366', 'https://rpc.gokite.ai']
-]);
+import {chains} from './comparison.js';
+export {chains};
 
 function address(value) {
   return typeof value === 'string' && /^0x[0-9a-f]{40}$/i.test(value) && !/^0x0{40}$/i.test(value);
@@ -17,22 +15,29 @@ function units(price, decimals) {
   return String(amount);
 }
 
+export class PolicyError extends Error {}
+
 export function compile(policy) {
-  const {network, asset, payTo, decimals, routes} = policy;
-  if (!chains.has(network) || !address(asset) || !address(payTo) ||
-      !Number.isInteger(decimals) || decimals < 0 || decimals > 36 ||
-      !Array.isArray(routes) || !routes.length || routes.length > 50)
-    throw Error('invalid policy');
+  const {network, asset, payTo, decimals, routes} = policy ?? {};
+  if (!chains.has(network)) throw new PolicyError('network must select Kite testnet or mainnet.');
+  for (const [key, value] of Object.entries({asset, payTo}))
+    if (!address(value)) throw new PolicyError(key + ' must be a nonzero 20-byte address.');
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36)
+    throw new PolicyError('decimals must be an integer from 0 to 36.');
+  if (!Array.isArray(routes) || !routes.length || routes.length > 50)
+    throw new PolicyError('routes must contain 1 to 50 endpoints.');
   const names = new Set();
-  return routes.map(({name, url, price}) => {
+  return routes.map((route, index) => {
+    const {name, url, price} = route ?? {};
+    const field = 'routes[' + index + '].';
     if (typeof name !== 'string' || !/^[\w-]{1,48}$/.test(name) || names.has(name))
-      throw Error('invalid or duplicate route name');
+      throw new PolicyError(field + 'name must be unique and use 1 to 48 letters, digits, underscores or hyphens.');
     names.add(name);
-    if (typeof url !== 'string') throw Error('expected a URL string');
-    const target = new URL(url);
-    if (target.protocol !== 'https:' || target.username || target.password || target.href.includes('#'))
-      throw Error('expected HTTPS without credentials or fragment');
-    return {name, url: target.href, amount: units(price, decimals)};
+    const target = typeof url === 'string' && URL.parse(url);
+    if (!target || target.protocol !== 'https:' || target.username || target.password || target.href.includes('#'))
+      throw new PolicyError(field + 'url must use HTTPS without credentials or a fragment.');
+    try { return {name, url:target.href, amount:units(price, decimals)}; }
+    catch (error) { throw new PolicyError(field + 'price — ' + error.message + '.'); }
   });
 }
 

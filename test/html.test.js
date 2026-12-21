@@ -17,3 +17,50 @@ test('policy success remains distinct from a failed baseline comparison', () => 
     changes:[{name:'old',status:'removed',severity:'high'},{field:'network',severity:'critical'}]});
   for (const text of ['Audit failed','1 / 1','removed','network','critical']) assert.ok(html.includes(text));
 });
+
+const live = {ok:false,network:'eip155:2368',chain:{chainId:'0x940',decimals:18},
+  results:[{name:'recent',expectedAtomic:'10000000000000000',quotedAtomic:['20000000000000000'],
+    issues:['accepts[0].amount']}]};
+test('the main report shows the price discrepancy and keeps protocol vocabulary in details', () => {
+  const [summary,technical] = render(live).split('<details>');
+  assert.match(summary,/0\.01/);
+  assert.match(summary,/0\.02/);
+  assert.doesNotMatch(summary,/accepts\[|10000000000000000|eip155|Highest drift risk|Not compared/);
+  assert.match(technical,/accepts\[0\].amount/);
+  assert.match(technical,/10000000000000000/);
+});
+
+test('precision mismatch takes priority and suppresses unverified prices', () => {
+  const [summary, details]=render({...live,chain:{error:'token decimals mismatch',decimals:6,expectedDecimals:18},
+    changes:[],highestSeverity:null}).split('<details>');
+  assert.match(summary,/Prices cannot be verified/);
+  assert.match(details,/18.*6/);
+  assert.doesNotMatch(summary,/0\.01|0\.02|No observed changes|None|Matched/);
+});
+
+test('exact display includes tiny amounts, multiple offers and large integers', () => {
+  const summary = render({...live,results:[{...live.results[0],quotedAtomic:['1','9007199254740993000000000000000001']}]}).split('<details>')[0];
+  assert.match(summary,/0\.000000000000000001/);
+  assert.match(summary,/9007199254740993\.000000000000000001/);
+});
+
+test('only a single unambiguous difference claims a higher or lower price', () => {
+  assert.match(render(live), /recent costs more than expected/);
+  const row = live.results[0];
+  const lower = {...row,quotedAtomic:['1']};
+  assert.match(render({...live,results:[lower]}), /costs less than expected/);
+  const mixed = {...row,quotedAtomic:['1','20000000000000000']};
+  assert.doesNotMatch(render({...live,results:[mixed]}),/costs (more|less)/);
+  const wrongToken = {...row,issues:['accepts[0].amount','accepts[0].asset']};
+  assert.doesNotMatch(render({...live,results:[wrongToken]}).split('<details>')[0],/0\.02/);
+});
+
+test('offline example exports keep their label and put the highest risk first', () => {
+  const snapshot = {createdAt:'2026-12-20T12:00:00.000Z',network:'eip155:2368',routeCount:2,decimals:18};
+  const page = render({mode:'offline',ok:false,before:snapshot,after:snapshot,changes:[
+    {name:'recent',status:'changed',fields:['maxTimeoutSeconds'],severity:'low'},
+    {name:'nearby',status:'changed',fields:['payTo'],severity:'critical'}]},true);
+  assert.ok(page.indexOf('Recipient changed') < page.indexOf('Payment time limit changed'));
+  assert.match(page,/Example · Offline comparison/);
+  assert.doesNotMatch(page,/<script|Expected atomic units/);
+});

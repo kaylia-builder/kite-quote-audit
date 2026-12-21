@@ -111,3 +111,7 @@ test('equal offer counts preserve changes to the frequency of timeout values', (
   assert.deepEqual(diff(before,report,observed([other,offer,other])),
     [{name:'recent',status:'changed',fields:['maxTimeoutSeconds'],severity:'low'}]);
 });
+
+test('rejects impossible snapshot dates rather than showing a different capture date', () => {
+  assert.throws(()=>validate({...base,createdAt:'2026-02-30T00:00:00.000Z'}));
+});

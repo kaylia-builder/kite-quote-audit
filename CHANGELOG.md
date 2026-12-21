@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — 2026-12-21
+
+- Open Compare.html in a browser to compare local snapshots, try a built-in
+  example and save a script-free report.
+- Show expected and quoted prices in token units, place failures first and
+  keep field paths and raw units under Technical details.
+- Preserve confirmed precision differences, reject invalid snapshot dates
+  and report invalid policy fields and stdout write failures.
+
 ## 0.5.0 — 2026-12-21
 
 - Compare two version 1 snapshots offline with `--compare BEFORE AFTER`.

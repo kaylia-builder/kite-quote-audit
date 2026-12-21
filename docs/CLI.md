@@ -1,4 +1,39 @@
-# CLI reference
+# Developer guide
+
+## Run a live check
+
+Use Node.js 22.12+ with npm. No dependencies need installing. Use a fresh
+filename for each output. For a quick overview run `node src/cli.js --help`.
+
+~~~sh
+cp .env.example .env
+cp policy.example.json policy.json
+npm run audit:quotes -- policy.json --html quotes.audit.html
+~~~
+
+This queries Kite testnet and two QuakePay routes over HTTPS. QuakePay is an
+external demonstration target. To test a failure, set only the first price
+to "0.02" in your copy. If the service still quotes "0.01", expect exit 1
+and `accepts[0].amount`. Run the CLI directly for machine-readable stdout.
+
+For a release check, capture an approved snapshot, then run the baseline
+command after deployment. To compare two saved files offline, save another
+passing audit with a fresh filename and run the last command.
+
+~~~sh
+node src/cli.js policy.json --snapshot before.snapshot.json
+node src/cli.js policy.json --baseline before.snapshot.json --html release.audit.html
+node src/cli.js policy.json --snapshot after.snapshot.json
+node src/cli.js --compare before.snapshot.json after.snapshot.json
+~~~
+
+Use trusted URLs only. One asset and receiver per policy. Mainnet is configurable
+but has not been live-tested. The audit does not follow redirects, sign payments,
+validate settlement or test paid content. The manual [Live quote report](../.github/workflows/report.yml)
+workflow retains the public example report for seven days, including on audit
+failure. Run it only on trusted revisions. Push and PR checks run offline.
+
+## Policy and responses
 
 Run `node src/cli.js policy.example.json` from the root. The npm wrapper
 also reads an optional .env file. KITE_TIMEOUT_MS is a per-request integer
@@ -33,6 +68,12 @@ Example of a single-route failure with a changed receiver in the second offer:
 {"ok":false,"network":"eip155:2368","chain":{"chainId":"0x940","decimals":18},
  "results":[{"name":"recent","expectedAtomic":"10000000000000000","issues":["accepts[1].payTo"]}]}
 ~~~
+
+On an amount mismatch, `quotedAtomic` lists distinct, canonical uint256 strings
+for the configured network and token. An empty list means no comparable amount
+was available. When a valid on-chain precision differs, `chain.decimals` records
+the observed value and `chain.expectedDecimals` records the configured value.
+The audit still fails. A confirmed change from the baseline is critical.
 
 Exit 0 means all checks passed. Exit 1 means drift or unavailable evidence.
 Inspect chain.error and each route's error or issues. Indexes start at zero.
@@ -92,7 +133,8 @@ All severities fail the comparison.
 node src/cli.js --compare BEFORE AFTER [--html FILE]
 ~~~
 
-Supply two trusted version 1 snapshots created with `--snapshot`. The first
+Supply two trusted version 1 snapshots created with `--snapshot`. Capture times
+must use the UTC format written by the CLI, including milliseconds. The first
 is the baseline regardless of timestamps. Argument order determines which
 routes are added or removed. Route order and capture times do not affect
 drift. No policy, timeout setting, RPC or HTTP access is needed. Do not mix
@@ -115,8 +157,13 @@ owner-only permissions on POSIX. A completed audit writes HTML for exit
 codes 0 and 1. Invalid arguments or a report write failure return 2.
 A successfully saved snapshot remains on disk if HTML writing then fails.
 
+The interactive [viewer](../Compare.html) accepts two local snapshots up to
+1 MiB each. Its example uses synthetic snapshots. Its exported report and
+the CLI output share the same renderer.
+
 The report is script-free and has no external dependencies. Offline reports
 show snapshot summaries and differences. Live reports include
-route names, expected atomic amounts and diagnostics. Review before sharing.
+endpoint names, comparable token prices and diagnostics. Expand
+**Technical details** for raw units, field paths and chain diagnostics. Review before sharing.
 The policy pass count excludes baseline and chain checks, so all routes
 can match policy while the overall audit fails.

@@ -115,3 +115,18 @@ test('invalid offline input fails before writing a report and redacts errors', t
   }
   assert.equal(existsSync(html), false);
 });
+
+test('the CLI identifies the failing policy field without displaying input values', t => {
+  const file = join(folder(t),'private.json');
+  const invoke = () => spawnSync(process.execPath,['src/cli.js',file], {encoding:'utf8',env:{...process.env,KITE_TIMEOUT_MS:'500'}});
+  assert.match(invoke().stderr,/Cannot open the policy/);
+  writeFileSync(file,'{"secret":');
+  assert.match(invoke().stderr,/JSON syntax/);
+  const policy = JSON.parse(readFileSync('policy.example.json','utf8'));
+  policy.routes[1].price = 'secret';
+  writeFileSync(file,JSON.stringify(policy));
+  const bad = invoke();
+  assert.equal(bad.status,2);
+  assert.match(bad.stderr,/routes\[1\].price/);
+  assert.doesNotMatch(bad.stderr,/secret|private/);
+});

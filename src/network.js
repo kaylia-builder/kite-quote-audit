@@ -36,9 +36,12 @@ async function inspectChain(send, policy) {
   const value = await rpc(send, endpoint, 'eth_call', [
     {to:policy.asset, data:'0x313ce567'}, 'latest'
   ]);
-  if (!/^0x[0-9a-fA-F]{64}$/.test(value) || BigInt(value) !== BigInt(policy.decimals))
-    throw new Failure('token decimals mismatch');
-  return {chainId:id, decimals: Number(BigInt(value))};
+  if (!/^0x[0-9a-fA-F]{64}$/.test(value) || BigInt(value) > 255n)
+    throw new Failure('invalid token decimals');
+  const decimals = Number(BigInt(value));
+  if (decimals !== policy.decimals)
+    return {chainId:id, decimals, expectedDecimals:policy.decimals, error:'token decimals mismatch'};
+  return {chainId:id, decimals};
 }
 
 async function quote(send, route) {
@@ -69,7 +72,16 @@ export async function audit(policy, timeout = 12000, fetcher = fetch, observe) {
       const challenge = await quote(send, route);
       const issues = compare(policy, route, challenge);
       observe?.(route.name, challenge);
-      results.push({name:route.name, expectedAtomic:route.amount, issues});
+      const result = {name:route.name, expectedAtomic:route.amount, issues};
+      if (issues.some(issue => issue.endsWith('.amount'))) {
+        // Only expose bounded integers in the configured currency, never raw header data.
+        const amounts = challenge.accepts.filter(offer => offer?.network === policy.network &&
+          typeof offer.asset === 'string' && offer.asset.toLowerCase() === policy.asset.toLowerCase() &&
+          typeof offer.amount === 'string' && /^(0|[1-9]\d{0,77})$/.test(offer.amount) &&
+          BigInt(offer.amount) < 2n ** 256n).map(offer => offer.amount);
+        result.quotedAtomic = [...new Set(amounts)];
+      }
+      results.push(result);
     } catch (error) {
       results.push({name:route.name, error:reason(error)});
     }
