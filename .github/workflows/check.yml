@@ -12,3 +12,6 @@ jobs:
           node-version: 22
       - run: npm test
       - run: npm run build
+      - run: npm ci --prefix browser --ignore-scripts
+      - run: node browser/node_modules/playwright/cli.js install --with-deps --only-shell chromium
+      - run: npm run test:browser
