@@ -47,7 +47,11 @@ async function inspectChain(send, policy) {
 async function quote(send, route) {
   const response = await send(route.url, {method:'GET'});
   void response.body?.cancel().catch(() => {});
-  if (response.status !== 402) throw new Failure('expected 402, received ' + response.status);
+  if (response.status !== 402) {
+    const error = new Failure('expected 402, received ' + response.status);
+    error.httpStatus = response.status;
+    throw error;
+  }
   const raw = response.headers.get('payment-required');
   if (!raw || raw.length > 16384) throw new Failure('missing or oversize payment-required');
   try {
@@ -57,6 +61,27 @@ async function quote(send, route) {
   } catch {
     throw new Failure('invalid payment-required');
   }
+}
+
+// Keep the original aggregate for CLI consumers, but never attribute a valid
+// sibling's price to an option with an invalid amount or a different currency.
+function priceEvidence(policy, route, offers) {
+  const amounts = new Set();
+  const amountIssues = [];
+  for (const [index, offer] of offers.entries()) {
+    if (!offer || typeof offer !== 'object' || Array.isArray(offer)) continue;
+    const {network, asset, amount} = offer;
+    if (typeof amount !== 'string' || !/^(0|[1-9]\d{0,77})$/.test(amount) || BigInt(amount) >= 2n ** 256n) {
+      amountIssues.push({index, reason:'invalid'});
+    } else if (network !== policy.network || typeof asset !== 'string' ||
+        asset.toLowerCase() !== policy.asset.toLowerCase()) {
+      if (amount !== route.amount) amountIssues.push({index, reason:'currency'});
+    } else {
+      amounts.add(amount);
+      if (amount !== route.amount) amountIssues.push({index, reason:'mismatch', quotedAtomic:amount});
+    }
+  }
+  return {quotedAtomic:[...amounts], amountIssues};
 }
 
 export async function audit(policy, timeout = 12000, fetcher = fetch, observe) {
@@ -74,16 +99,13 @@ export async function audit(policy, timeout = 12000, fetcher = fetch, observe) {
       observe?.(route.name, challenge);
       const result = {name:route.name, expectedAtomic:route.amount, issues};
       if (issues.some(issue => issue.endsWith('.amount'))) {
-        // Only expose bounded integers in the configured currency, never raw header data.
-        const amounts = challenge.accepts.filter(offer => offer?.network === policy.network &&
-          typeof offer.asset === 'string' && offer.asset.toLowerCase() === policy.asset.toLowerCase() &&
-          typeof offer.amount === 'string' && /^(0|[1-9]\d{0,77})$/.test(offer.amount) &&
-          BigInt(offer.amount) < 2n ** 256n).map(offer => offer.amount);
-        result.quotedAtomic = [...new Set(amounts)];
+        Object.assign(result, priceEvidence(policy, route, challenge.accepts));
       }
       results.push(result);
     } catch (error) {
-      results.push({name:route.name, error:reason(error)});
+      const result = {name:route.name, error:reason(error)};
+      if (error instanceof Failure && error.httpStatus !== undefined) result.httpStatus = error.httpStatus;
+      results.push(result);
     }
   }
   const ok = !chain.error && results.every(row => row.issues?.length === 0);

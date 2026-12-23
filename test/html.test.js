@@ -64,3 +64,21 @@ test('offline example exports keep their label and put the highest risk first', 
   assert.match(page,/Example · Offline comparison/);
   assert.doesNotMatch(page,/<script|Expected atomic units/);
 });
+
+test('the main report states the expected and observed decimals without converting prices', () => {
+  const [summary] = render({...live,chain:{error:'token decimals mismatch',decimals:6,expectedDecimals:18}}).split('<details>');
+  assert.match(summary,/Expected 18 decimals, found 6/);
+  assert.doesNotMatch(summary,/0\.01|0\.02/);
+});
+
+test('reverse comparisons keep their direction and recipient warning in exported reports', () => {
+  const after = {createdAt:'2026-12-20T12:00:00.000Z',network:'eip155:2368',routeCount:2,decimals:18};
+  const before = {...after,createdAt:'2026-12-21T12:00:00.000Z'};
+  const page = render({mode:'offline',ok:false,before,after,changes:[
+    {name:'risk',status:'removed',severity:'high'},
+    {name:'nearby',status:'changed',fields:['payTo'],severity:'critical'}]});
+  assert.match(page,/first snapshot is newer/);
+  assert.match(page,/recipient before/i);
+  assert.match(page,/Endpoint removed/);
+  assert.doesNotMatch(page,/since the earlier|<script/);
+});

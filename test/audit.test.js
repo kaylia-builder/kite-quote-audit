@@ -1,3 +1,4 @@
+import {render} from '../src/html.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -166,4 +167,48 @@ test('help is a successful command and mentions the offline viewer', () => {
   const help = spawnSync(process.execPath,['src/cli.js','--help'],{encoding:'utf8'});
   assert.equal(help.status,0);
   assert.match(help.stdout,/Compare.html/);
+});
+
+test('mixed quotes identify invalid amounts by option without claiming a price difference', async () => {
+  for (const amount of ['secret', '01', 10, null, undefined, String(2n ** 256n)]) {
+    const first = () => new Response(null,{status:402,headers:{'payment-required':Buffer.from(
+      JSON.stringify({...challenge,accepts:[offer,{...offer,amount}]})).toString('base64')}});
+    const report = await audit(policy,1000,fixture({first}));
+    const row = report.results[0];
+    assert.equal(report.ok,false);
+    assert.deepEqual(row.issues,['accepts[1].amount']);
+    assert.deepEqual(row.quotedAtomic,[offer.amount]);
+    assert.deepEqual(row.amountIssues,[{index:1,reason:'invalid'}]);
+    const page = render(report);
+    const summary = page.split('<details>')[0];
+    assert.match(summary,/Option 2 · Invalid amount/);
+    assert.doesNotMatch(summary,/Price mismatch|Quoted price differs|costs (more|less)/);
+    assert.match(summary,/data-label="Quoted">—/);
+    assert.doesNotMatch(page + JSON.stringify(report), /secret/);
+  }
+});
+
+test('different currency and comparable price differences remain distinct', async () => {
+  const first = () => new Response(null,{status:402,headers:{'payment-required':Buffer.from(
+    JSON.stringify({...challenge,accepts:[{...offer,amount:'2'}, {...offer,amount:'3',asset:policy.payTo}]})).toString('base64')}});
+  const report = await audit(policy,1000,fixture({first}));
+  assert.deepEqual(report.results[0].amountIssues,[
+    {index:0,reason:'mismatch',quotedAtomic:'2'}, {index:1,reason:'currency'}
+  ]);
+  assert.deepEqual(report.results[0].quotedAtomic,['2']);
+  assert.doesNotMatch(render(report),/costs (more|less)/);
+});
+
+test('HTTP diagnostics distinguish missing payment requests from service errors', async () => {
+  for (const [status, text] of [[200,'Check payment settings'],[404,'Check endpoint'],
+    [429,'Rate limited'],[503,'Service unavailable']]) {
+    const first = () => new Response('private body',{status});
+    const report = await audit(policy,1000,fixture({first}));
+    assert.equal(report.ok,false);
+    assert.equal(report.results[0].httpStatus,status);
+    assert.equal(report.results[0].error,'expected 402, received '+status);
+    const summary = render(report).split('<details>')[0];
+    assert.ok(summary.includes('HTTP '+status+' · '+text));
+    assert.doesNotMatch(summary,/private body/);
+  }
 });
