@@ -1,65 +1,106 @@
 // Compiled into one offline page with the shared comparison and reporting code.
 const byId = id => document.getElementById(id);
-const inputs = [byId('before'),byId('after')];
-let currentReport;
-let isExample;
+const slots = ['before','after'].map(id => ({
+  input:byId(id), info:byId(id+'-info'), error:byId(id+'-error'),
+  data:null, reading:false, revision:0
+}));
+const [before, after] = slots;
+const output = byId('output');
+const actions = byId('report-actions');
+const back = byId('back');
+const save = byId('save');
 
-function display(before, after, example) {
-  currentReport = compareSnapshots(before, after);
-  isExample = example;
-  byId('output').innerHTML = reportBody(currentReport, example);
+function refresh() {
+  byId('compare').disabled = slots.some(slot => slot.reading);
+  const both = before.data && after.data;
+  const reversed = both && Date.parse(before.data.createdAt) > Date.parse(after.data.createdAt);
+  const identical = both && before.text === after.text;
+  byId('order').hidden = !reversed && !identical;
+  byId('swap').hidden = !reversed;
+  byId('notice').textContent = reversed ? 'The first snapshot is newer.' :
+    identical ? 'Both snapshots have identical contents.' : '';
+}
+
+function problem(slot, message) {
+  slot.input.setAttribute('aria-invalid','true');
+  slot.error.textContent = message;
+}
+
+async function inspect(slot) {
+  // A slower read must never replace a newer selection or clear its error.
+  const revision = ++slot.revision;
+  const file = slot.input.files[0];
+  slot.data = slot.text = null;
+  slot.error.textContent = slot.info.textContent = '';
+  slot.input.removeAttribute('aria-invalid');
+  slot.reading = true;
+  refresh();
+  try {
+    if (!file) return;
+    if (file.size > 1024*1024) return problem(slot,'Choose a file no larger than 1 MiB.');
+    const text = await file.text();
+    if (revision !== slot.revision) return;
+    const data = JSON.parse(text);
+    if (data?.version === undefined && data?.asset && data?.payTo && data?.routes)
+      return problem(slot,'This is a policy. Choose a snapshot instead.');
+    slot.data = validate(data);
+    slot.text = text;
+    const count = data.routes.length;
+    slot.info.textContent = timestamp(data.createdAt) + '\n' + networkName(data.network) +
+      ' · ' + count + (count === 1 ? ' endpoint' : ' endpoints');
+  } catch {
+    if (revision === slot.revision) problem(slot,'Choose a valid Kite Quote Audit snapshot (.json).');
+  } finally {
+    if (revision === slot.revision) {
+      slot.reading = false;
+      refresh();
+    }
+  }
+}
+
+for (const slot of slots) slot.input.onchange = () => inspect(slot);
+byId('swap').onclick = () => {
+  const earlier = after.input.files;
+  after.input.files = before.input.files;
+  before.input.files = earlier;
+  for (const slot of slots) inspect(slot);
+  before.input.focus();
+};
+
+function display(first, second, example) {
+  const report = compareSnapshots(first, second);
+  output.innerHTML = reportBody(report, example);
+  output.querySelector('header').after(actions);
+  back.textContent = example ? 'Use my files' : 'Change files';
+  save.onclick = () => {
+    const file = new Blob([render(report,example)], {type:'text/html'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = example ? 'example.audit.html' : 'comparison.audit.html';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  };
   byId('start').hidden = true;
   byId('result').hidden = false;
-  byId('output').focus();
+  output.focus();
   window.scrollTo(0,0);
 }
 
-function problem(input, message) {
-  input.setAttribute('aria-invalid','true');
-  input.focus();
-  byId('error').textContent = message;
-}
-
-for (const input of inputs) input.onchange = () => {
-  input.removeAttribute('aria-invalid');
-  byId('error').textContent = '';
-};
-
-byId('compare').onclick = async () => {
-  const files = inputs.map(input => input.files[0]);
-  const sources = [];
-  const controls = [...inputs,byId('compare'),byId('example')];
-  for (const control of controls) control.disabled = true;
-  let error;
-  for (const [i,file] of files.entries()) {
-    const label = i ? 'After' : 'Before';
-    if (!file) error = 'Choose the ' + label + ' snapshot.';
-    else if (file.size > 1024*1024) error = label + ' exceeds the 1 MB limit.';
-    else {
-      try { sources.push(validate(JSON.parse(await file.text()))); }
-      catch { error = label + ' needs a snapshot saved by Kite Quote Audit. Choose another file.'; }
-    }
-    if (error) break;
+byId('compare').onclick = () => {
+  const missing = slots.find(slot => !slot.data);
+  if (missing) {
+    if (!missing.error.textContent) problem(missing,'Choose a snapshot to compare.');
+    missing.input.focus();
+    return;
   }
-  for (const control of controls) control.disabled = false;
-  if (error) return problem(inputs[sources.length], error);
-  display(sources[0],sources[1],false);
+  display(before.data,after.data,false);
 };
-
 byId('example').onclick = () => display(samples[0],samples[1],true);
-byId('back').onclick = () => {
-  byId('output').replaceChildren();
-  currentReport = null;
+back.onclick = () => {
   byId('result').hidden = true;
+  output.replaceChildren();
+  save.onclick = null;
   byId('start').hidden = false;
-  byId('error').textContent = '';
-  inputs[0].focus();
-};
-byId('save').onclick = () => {
-  const file = new Blob([render(currentReport,isExample)], {type:'text/html'});
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = isExample ? 'example.audit.html' : 'comparison.audit.html';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  before.input.focus();
+  window.scrollTo(0,0);
 };

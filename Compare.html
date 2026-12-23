@@ -66,42 +66,86 @@ button.primary{background:#006952;color:white;border-color:#006952}
 button.primary:hover{background:#004f3e}
 button:active{transform:translateY(1px)}
 button:disabled{cursor:wait}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0 0 24px}
-label{font-weight:620;min-width:0}
-input{font:14px system-ui;display:block;width:100%;margin:8px 0 0;border:1px dashed #a8bcbf;border-radius:10px;background:#f7fafb;color:#455e69;padding:16px 12px}
+main{max-width:880px;margin:clamp(18px,5vh,50px) auto}
+.bar{padding-bottom:16px}
+#start{background:white;border:1px solid #d8e2e5;border-radius:16px;padding:clamp(18px,3.8vw,36px)}
+h1{font-size:clamp(27px,4vw,36px);line-height:1.15;text-wrap:initial;letter-spacing:-.035em}
+#start h1{margin-bottom:24px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.pick>div{min-width:0}
+label{font-size:15px;display:block;font-weight:620}
+input{font:14px system-ui;display:block;width:100%;margin:8px 0 0;border:1px dashed #a8bcbf;border-radius:10px;background:#f7fafb;color:#455e69;padding:12px 8px}
 input::file-selector-button{margin-right:10px;padding:9px 12px}
-[role=alert]{color:#9c2436;margin:12px 0 0}
+input[aria-invalid]{border-color:#ab394a;background:#fff5f5}
+.info,.error{font-size:13px;font-weight:480;line-height:1.45;color:#46616c;white-space:pre-line}
+.info:not(:empty),.error:not(:empty){margin-top:7px}
+.error{color:#9c2436}
+#order{background:#fff3da;padding:10px 14px;border-radius:9px;color:#67450d;display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:16px;font-size:15px}
+#order button{border-color:#c5af7f;color:#50370d;min-height:44px}
+#start details{margin:22px 0 0;border:0;border-top:1px solid #dae4e5;padding:0;border-radius:0}
+#start summary{padding:16px 0 0;font-size:14px;min-height:44px}
+#start p{color:#38515c;font-size:15px}
+#start pre{margin-top:12px;background:#eff5f5;padding:12px;border-radius:6px}
 #output:focus{outline:none}
-@media(max-width:760px){.pick{grid-template-columns:1fr}.actions button{width:100%}}
+#result header{padding:22px 24px}
+#result p{font-size:15px;margin-top:8px}
+#report-actions{margin:0 0 16px;gap:10px}
+#result h2{font-size:17px;margin-bottom:10px}
+#result li{padding-block:12px;gap:8px}
+#result li:last-child{padding-bottom:0}
+#result section{padding:18px 22px}
+#result .sources strong{font-size:14px;margin-bottom:2px}
+@media(max-width:680px){
+  .pick{grid-template-columns:1fr}
+  .bar small{margin:0;font-size:13px}
+  #start .actions{gap:9px}
+  #start .actions button{width:100%}
+  #result header{padding:17px}
+  #report-actions button{flex:1 1 120px;padding:10px;font-size:14px}
+  #result section{padding:14px 16px}
+}
 </style>
 </head>
 <body>
 <main>
-<div class="bar"><div class="brand"><i aria-hidden="true"></i>Kite Quote Audit</div><small>Offline · Files stay on this device</small></div>
+<div class="bar"><div class="brand"><i aria-hidden="true"></i>Kite Quote Audit</div><small>Files stay on this device</small></div>
 <div id="start">
-<header>
-<h1>Did your API prices change?</h1>
-<p>See what changed in your prices, recipients and payment terms.</p>
-</header>
-<section>
-<h2>Choose two Kite Quote Audit snapshots</h2>
+<h1>Compare saved quotes</h1>
 <div class="pick">
-<label>Before<input id="before" type="file" accept=".json,application/json"></label>
-<label>After<input id="after" type="file" accept=".json,application/json"></label>
+  <div>
+    <label for="before">Earlier snapshot</label>
+    <input id="before" type="file" accept=".json,application/json" aria-describedby="before-info before-error">
+    <div id="before-info" class="info" role="status"></div>
+    <div id="before-error" class="error" role="alert"></div>
+  </div>
+  <div>
+    <label for="after">Later snapshot</label>
+    <input id="after" type="file" accept=".json,application/json" aria-describedby="after-info after-error">
+    <div id="after-info" class="info" role="status"></div>
+    <div id="after-error" class="error" role="alert"></div>
+  </div>
+</div>
+<div id="order" hidden>
+  <span id="notice" role="status"></span>
+  <button id="swap">Swap files</button>
 </div>
 <div class="actions">
-<button class="primary" id="compare">Compare quotes</button>
-<button id="example">Try an example</button>
+  <button class="primary" id="compare">Compare quotes</button>
+  <button id="example">Try an example</button>
 </div>
-<div role="alert" id="error"></div>
-</section>
+<details>
+  <summary>How do I get a snapshot?</summary>
+  <p>Ask your team for two snapshots, or run this command in the project with your policy.</p>
+  <pre>node src/cli.js policy.json --snapshot before.json</pre>
+  <p>Only passing checks create snapshots. Use a new filename for each check.</p>
+</details>
 </div>
 <div id="result" hidden>
-<div tabindex="-1" id="output"></div>
-<div class="actions">
-<button class="primary" id="save">Save report</button>
-<button id="back">Compare again</button>
-</div>
+  <div tabindex="-1" id="output"></div>
+  <div class="actions" id="report-actions">
+    <button class="primary" id="save">Save report</button>
+    <button id="back">Change files</button>
+  </div>
 </div>
 <noscript>Enable JavaScript to compare files on this device.</noscript>
 </main>
@@ -436,68 +480,109 @@ li span:not([data-label]){grid-column:1/-1}
 const samples = [{"version":1,"createdAt":"2026-12-19T12:00:00.000Z","network":"eip155:2368","decimals":18,"routes":[{"name":"recent","count":1,"hashes":{"resource.url":"a2314661305c81177d2fc3896590ed9a414ab515c6f731f29ff288c223b90620","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f","maxTimeoutSeconds":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602","timeoutList":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"}},{"name":"nearby","count":1,"hashes":{"resource.url":"aedb92ae5fe113c59b1603c4039e30fd37df7930e88106cdde176b02104a1c98","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f","maxTimeoutSeconds":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602","timeoutList":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"}}]},{"version":1,"createdAt":"2026-12-20T12:00:00.000Z","network":"eip155:2368","decimals":18,"routes":[{"name":"recent","count":1,"hashes":{"resource.url":"a2314661305c81177d2fc3896590ed9a414ab515c6f731f29ff288c223b90620","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"9b743d0c6b0c073fbb8d896ce114146d56c26892403396c2db187a218c704dad","maxTimeoutSeconds":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602","timeoutList":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"}},{"name":"nearby","count":1,"hashes":{"resource.url":"aedb92ae5fe113c59b1603c4039e30fd37df7930e88106cdde176b02104a1c98","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f","maxTimeoutSeconds":"a84008063efed1c9b2748f2e71222aaa0449298aeabd82ca3314caf81d9c981e","timeoutList":"a84008063efed1c9b2748f2e71222aaa0449298aeabd82ca3314caf81d9c981e"}},{"name":"risk","count":1,"hashes":{"resource.url":"2b4852148fb5a8f240d71f97b4173c8fac2cceef2a0fa64af598dc3e33f00803","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f","maxTimeoutSeconds":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602","timeoutList":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"}}]}];
 // Compiled into one offline page with the shared comparison and reporting code.
 const byId = id => document.getElementById(id);
-const inputs = [byId('before'),byId('after')];
-let currentReport;
-let isExample;
+const slots = ['before','after'].map(id => ({
+  input:byId(id), info:byId(id+'-info'), error:byId(id+'-error'),
+  data:null, reading:false, revision:0
+}));
+const [before, after] = slots;
+const output = byId('output');
+const actions = byId('report-actions');
+const back = byId('back');
+const save = byId('save');
 
-function display(before, after, example) {
-  currentReport = compareSnapshots(before, after);
-  isExample = example;
-  byId('output').innerHTML = reportBody(currentReport, example);
+function refresh() {
+  byId('compare').disabled = slots.some(slot => slot.reading);
+  const both = before.data && after.data;
+  const reversed = both && Date.parse(before.data.createdAt) > Date.parse(after.data.createdAt);
+  const identical = both && before.text === after.text;
+  byId('order').hidden = !reversed && !identical;
+  byId('swap').hidden = !reversed;
+  byId('notice').textContent = reversed ? 'The first snapshot is newer.' :
+    identical ? 'Both snapshots have identical contents.' : '';
+}
+
+function problem(slot, message) {
+  slot.input.setAttribute('aria-invalid','true');
+  slot.error.textContent = message;
+}
+
+async function inspect(slot) {
+  // A slower read must never replace a newer selection or clear its error.
+  const revision = ++slot.revision;
+  const file = slot.input.files[0];
+  slot.data = slot.text = null;
+  slot.error.textContent = slot.info.textContent = '';
+  slot.input.removeAttribute('aria-invalid');
+  slot.reading = true;
+  refresh();
+  try {
+    if (!file) return;
+    if (file.size > 1024*1024) return problem(slot,'Choose a file no larger than 1 MiB.');
+    const text = await file.text();
+    if (revision !== slot.revision) return;
+    const data = JSON.parse(text);
+    if (data?.version === undefined && data?.asset && data?.payTo && data?.routes)
+      return problem(slot,'This is a policy. Choose a snapshot instead.');
+    slot.data = validate(data);
+    slot.text = text;
+    const count = data.routes.length;
+    slot.info.textContent = timestamp(data.createdAt) + '\n' + networkName(data.network) +
+      ' · ' + count + (count === 1 ? ' endpoint' : ' endpoints');
+  } catch {
+    if (revision === slot.revision) problem(slot,'Choose a valid Kite Quote Audit snapshot (.json).');
+  } finally {
+    if (revision === slot.revision) {
+      slot.reading = false;
+      refresh();
+    }
+  }
+}
+
+for (const slot of slots) slot.input.onchange = () => inspect(slot);
+byId('swap').onclick = () => {
+  const earlier = after.input.files;
+  after.input.files = before.input.files;
+  before.input.files = earlier;
+  for (const slot of slots) inspect(slot);
+  before.input.focus();
+};
+
+function display(first, second, example) {
+  const report = compareSnapshots(first, second);
+  output.innerHTML = reportBody(report, example);
+  output.querySelector('header').after(actions);
+  back.textContent = example ? 'Use my files' : 'Change files';
+  save.onclick = () => {
+    const file = new Blob([render(report,example)], {type:'text/html'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = example ? 'example.audit.html' : 'comparison.audit.html';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  };
   byId('start').hidden = true;
   byId('result').hidden = false;
-  byId('output').focus();
+  output.focus();
   window.scrollTo(0,0);
 }
 
-function problem(input, message) {
-  input.setAttribute('aria-invalid','true');
-  input.focus();
-  byId('error').textContent = message;
-}
-
-for (const input of inputs) input.onchange = () => {
-  input.removeAttribute('aria-invalid');
-  byId('error').textContent = '';
-};
-
-byId('compare').onclick = async () => {
-  const files = inputs.map(input => input.files[0]);
-  const sources = [];
-  const controls = [...inputs,byId('compare'),byId('example')];
-  for (const control of controls) control.disabled = true;
-  let error;
-  for (const [i,file] of files.entries()) {
-    const label = i ? 'After' : 'Before';
-    if (!file) error = 'Choose the ' + label + ' snapshot.';
-    else if (file.size > 1024*1024) error = label + ' exceeds the 1 MB limit.';
-    else {
-      try { sources.push(validate(JSON.parse(await file.text()))); }
-      catch { error = label + ' needs a snapshot saved by Kite Quote Audit. Choose another file.'; }
-    }
-    if (error) break;
+byId('compare').onclick = () => {
+  const missing = slots.find(slot => !slot.data);
+  if (missing) {
+    if (!missing.error.textContent) problem(missing,'Choose a snapshot to compare.');
+    missing.input.focus();
+    return;
   }
-  for (const control of controls) control.disabled = false;
-  if (error) return problem(inputs[sources.length], error);
-  display(sources[0],sources[1],false);
+  display(before.data,after.data,false);
 };
-
 byId('example').onclick = () => display(samples[0],samples[1],true);
-byId('back').onclick = () => {
-  byId('output').replaceChildren();
-  currentReport = null;
+back.onclick = () => {
   byId('result').hidden = true;
+  output.replaceChildren();
+  save.onclick = null;
   byId('start').hidden = false;
-  byId('error').textContent = '';
-  inputs[0].focus();
-};
-byId('save').onclick = () => {
-  const file = new Blob([render(currentReport,isExample)], {type:'text/html'});
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = isExample ? 'example.audit.html' : 'comparison.audit.html';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  before.input.focus();
+  window.scrollTo(0,0);
 };
 
 </script>
