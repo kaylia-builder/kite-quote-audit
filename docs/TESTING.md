@@ -34,10 +34,24 @@ terms, malformed input, file permissions and overwrite protection. To check the 
 Expect exit 1 and three changes. The HTML should show the two snapshot times and no live
 verification results.
 
+## Offline browser checks
 
-Open Compare.html directly in a browser at desktop and phone widths. Try the
-example, save it, and confirm the exported file retains its example label.
-Compare before.json against itself and then against after.json. Check the
-invalid-file message using policy.example.json. Confirm keyboard access to
-technical details, no horizontal scrolling, and no HTTP requests. Run
-`npm run viewer` when changing the viewer, then `npm test` and `npm run build`.
+The CLI and standalone viewer have no runtime dependencies. For browser
+tests only, install the pinned development dependency from the repository
+root and download Chromium once.
+
+~~~sh
+npm ci --prefix browser --ignore-scripts
+node browser/node_modules/playwright/cli.js install --only-shell chromium
+npm run test:browser
+~~~
+
+CI installs Chromium with its Linux dependencies. The test opens the
+distributed Compare.html directly at seven widths from 320 to 1440 pixels.
+It exercises example and file exports, keyboard access to details, inline
+errors, a late file read, reversed and identical inputs, and the position
+of actions above 50 changes. It fails on unexpected network requests.
+
+After changes to viewer/ or the shared rendering and comparison modules,
+run `npm run viewer` before testing. Include the generated Compare.html
+with the source changes.

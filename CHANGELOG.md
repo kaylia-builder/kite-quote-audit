@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 — 2026-12-23
+
+- Identify invalid amounts by payment option. Distinguish currency issues
+  from comparable price differences and retain the original issue paths.
+- Show unexpected HTTP status codes and both expected and observed token
+  decimals. Keep unverified prices hidden.
+- Check snapshot files as soon as they are selected. Show capture details,
+  warn on identical or reversed inputs and offer an explicit swap.
+- Put report actions above the changes and preserve direction warnings
+  in exported HTML. Add offline Chromium coverage to CI.
+
 ## 0.6.0 — 2026-12-21
 
 - Open Compare.html in a browser to compare local snapshots, try a built-in

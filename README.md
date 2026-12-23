@@ -7,8 +7,10 @@ before anyone pays. No wallet or account needed.
 
 1. Save [Compare.html](Compare.html) to your computer. On GitHub, choose **Download raw file**.
 2. Open the file in a browser and select **Try an example**. No installation required.
-3. To check your own changes, choose **Compare again** and select the two
-   snapshots from your team. Put the earlier one first.
+3. Choose **Use my files** and select two [snapshots](docs/CLI.md#snapshots).
+   Check their dates and networks. If the newer file comes first, select
+   **Swap files** to see changes in chronological order.
+4. Select **Compare quotes**. Use **Change files** to replace either snapshot.
 
 The comparison runs on your device. It shows **what changed**, with the
 highest risks first. **Save report** creates a standalone file you can open

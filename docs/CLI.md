@@ -71,7 +71,25 @@ Example of a single-route failure with a changed receiver in the second offer:
 
 On an amount mismatch, `quotedAtomic` lists distinct, canonical uint256 strings
 for the configured network and token. An empty list means no comparable amount
-was available. When a valid on-chain precision differs, `chain.decimals` records
+was available. Each entry in `amountIssues` identifies a failing amount
+by its zero-based offer `index` and a `reason`.
+
+| Reason | Meaning |
+| --- | --- |
+| `invalid` | The amount is absent or fails the canonical uint256 format. |
+| `currency` | The amount differs and uses another network or asset. |
+| `mismatch` | The amount differs in the configured currency. The entry includes its `quotedAtomic` string. |
+
+The HTML uses one-based option numbers. If option 1 matches and option 2
+has an invalid amount, the row flags option 2 and shows a dash for the
+missing price. Technical details retain valid atomic values. The original
+`issues` paths and exit decisions still apply.
+
+An unexpected HTTP response includes numeric `httpStatus` alongside the
+original error. Check payment settings after a 200, the endpoint after a
+404, and service availability after a 503. A timeout has no HTTP status.
+
+When a valid on-chain precision differs, `chain.decimals` records
 the observed value and `chain.expectedDecimals` records the configured value.
 The audit still fails. A confirmed change from the baseline is critical.
 
@@ -158,8 +176,11 @@ codes 0 and 1. Invalid arguments or a report write failure return 2.
 A successfully saved snapshot remains on disk if HTML writing then fails.
 
 The interactive [viewer](../Compare.html) accepts two local snapshots up to
-1 MiB each. Its example uses synthetic snapshots. Its exported report and
-the CLI output share the same renderer.
+1 MiB each. Its example uses synthetic snapshots. Check the date, network
+and endpoint count below each file. Identical contents trigger a reminder.
+If the first file is newer, **Swap files** exchanges the inputs. You can
+also keep their order. The viewer and exported HTML both flag reverse
+comparisons, including reports from the CLI.
 
 The report is script-free and has no external dependencies. Offline reports
 show snapshot summaries and differences. Live reports include
