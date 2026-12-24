@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Compare saved quotes · Kite Quote Audit</title>
+<title>Kite Quote Audit · Compare quotes and create policies</title>
 <style>
 
 *{box-sizing:border-box}
@@ -68,9 +68,8 @@ button:active{transform:translateY(1px)}
 button:disabled{cursor:wait}
 main{max-width:880px;margin:clamp(18px,5vh,50px) auto}
 .bar{padding-bottom:16px}
-#start{background:white;border:1px solid #d8e2e5;border-radius:16px;padding:clamp(18px,3.8vw,36px)}
+.panel{background:white;border:1px solid #d8e2e5;border-radius:16px;padding:clamp(18px,3.8vw,36px)}
 h1{font-size:clamp(27px,4vw,36px);line-height:1.15;text-wrap:initial;letter-spacing:-.035em}
-#start h1{margin-bottom:24px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
 .pick>div{min-width:0}
 label{font-size:15px;display:block;font-weight:620}
@@ -104,13 +103,51 @@ input[aria-invalid]{border-color:#ab394a;background:#fff5f5}
   #report-actions button{flex:1 1 120px;padding:10px;font-size:14px}
   #result section{padding:14px 16px}
 }
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.panel>.toolbar{margin-bottom:22px}
+.toolbar h2{margin:0}
+#builder h1:focus{outline:none}
+#builder .division{border-top:1px solid #d8e2e5;padding-top:16px;margin-top:22px}
+#builder .link{min-height:44px;padding:6px 4px;border:none;background:transparent;color:#006952;font-size:14px}
+#builder .link:hover{text-decoration:underline}
+#builder .link:disabled{color:#617580;cursor:not-allowed;text-decoration:none}
+#builder .remove{color:#9c2436}
+.settings,.endpoint{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+.endpoint{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);margin-top:0}
+#builder input,#builder select{border:1px solid #b7cacd;border-radius:8px;background:white;min-height:44px;min-width:0;width:100%;padding:9px 10px;color:#132d39;font:15px system-ui;margin-top:6px}
+#builder #asset,#builder #payTo{font:14px ui-monospace,monospace}
+#builder details{padding-inline:16px;border-radius:10px}
+#builder summary{padding-block:12px}
+#builder select:focus-visible{outline:3px solid #168472;outline-offset:3px}
+#builder input[aria-invalid]{border-color:#ab394a;background:#fff5f5}
+#builder fieldset{margin:10px 0 16px;padding:12px 16px 6px;min-width:0;border:1px solid #d8e2e5;border-radius:12px;background:#f6f9f9}
+#builder legend{color:#435d69;font-size:13px;font-weight:650;padding:0 5px}
+#builder fieldset .toolbar{margin-top:4px;min-height:36px}
+.atomic{color:#506670;font-size:14px;flex:1;min-width:0}
+.atomic output{color:#006952;font-family:ui-monospace,monospace;font-weight:600}
+#feedback{color:#006952;font-size:14px}
+#feedback.invalid{color:#9c2436}
+#builder p{font-size:14px;color:#435d69;max-width:none;margin-top:8px}
+.command{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;background:#102e3b;color:#e2fff7;margin-top:12px;padding:12px 16px;border-radius:10px}
+.command code{font-size:14px}
+.command button{min-height:44px;padding:8px 12px}
+@media(max-width:680px){
+  .settings,.endpoint{grid-template-columns:minmax(0,1fr);gap:12px}
+  #builder fieldset{padding:10px 12px}
+  #builder input,#builder select,#builder #asset,#builder #payTo{font-size:16px}
+  #policy .primary,.command button{width:100%}
+  #builder>.toolbar{margin-bottom:14px}
+}
 </style>
 </head>
 <body>
 <main>
 <div class="bar"><div class="brand"><i aria-hidden="true"></i>Kite Quote Audit</div><small>Files stay on this device</small></div>
-<div id="start">
-<h1>Compare saved quotes</h1>
+<div id="start" class="panel">
+<div class="toolbar">
+  <h1>Compare saved quotes</h1>
+  <button id="open-builder">Create policy</button>
+</div>
 <div class="pick">
   <div>
     <label for="before">Earlier snapshot</label>
@@ -135,11 +172,85 @@ input[aria-invalid]{border-color:#ab394a;background:#fff5f5}
 </div>
 <details>
   <summary>How do I get a snapshot?</summary>
-  <p>Ask your team for two snapshots, or run this command in the project with your policy.</p>
-  <pre>node src/cli.js policy.json --snapshot before.json</pre>
+  <p>Choose <strong>Create policy</strong> to set your expected prices, or use an existing policy in the project folder.</p>
+  <pre>node src/cli.js policy.json --snapshot before.snapshot.json</pre>
   <p>Only passing checks create snapshots. Use a new filename for each check.</p>
 </details>
 </div>
+<div id="builder" class="panel" hidden>
+  <div class="toolbar">
+    <h1 tabindex="-1">Create policy</h1>
+    <button id="close-builder">Back to compare</button>
+  </div>
+  <form id="policy" novalidate autocomplete="off">
+    <div class="toolbar">
+      <h2>Payment settings</h2>
+      <button type="button" id="fill-example" class="link">Load testnet example</button>
+    </div>
+    <div class="settings">
+      <div>
+        <label for="network">Network</label>
+        <select id="network" aria-describedby="network-error">
+          <option value="eip155:2368">Kite Testnet</option>
+          <option value="eip155:2366">Kite Mainnet</option>
+        </select>
+        <div class="error" id="network-error"></div>
+      </div>
+      <div>
+        <label for="decimals">Token decimals</label>
+        <input id="decimals" inputmode="numeric" placeholder="0–36" aria-describedby="decimals-error" required>
+        <div class="error" id="decimals-error"></div>
+      </div>
+      <div>
+        <label for="asset">Token contract</label>
+        <input id="asset" placeholder="0x…" spellcheck="false" aria-describedby="asset-error" required>
+        <div class="error" id="asset-error"></div>
+      </div>
+      <div>
+        <label for="payTo">Recipient address</label>
+        <input id="payTo" placeholder="0x…" spellcheck="false" aria-describedby="payTo-error" required>
+        <div class="error" id="payTo-error"></div>
+      </div>
+    </div>
+    <div class="toolbar division">
+      <h2>GET endpoints <small id="route-count"></small></h2>
+      <button type="button" id="add-route" class="link">+ Add endpoint</button>
+    </div>
+    <div id="routes"></div>
+    <details>
+      <summary>Review policy.json</summary>
+      <pre id="preview"></pre>
+    </details>
+    <div class="toolbar">
+      <button class="primary" type="submit">Download policy.json</button>
+      <span id="feedback" role="status"></span>
+    </div>
+  </form>
+  <div class="division">
+    <h2>Save a snapshot</h2>
+    <p>Put policy.json in the project folder. Run this command there with Node.js 22.12+.</p>
+    <div class="command">
+      <code id="command">node src/cli.js policy.json --snapshot before.snapshot.json</code>
+      <button id="copy-command">Copy command</button>
+    </div>
+    <div id="copy-result" class="info" role="status"></div>
+    <p>For the next check, change <code>before.snapshot.json</code> to <code>after.snapshot.json</code>. Only passing checks save a snapshot.</p>
+  </div>
+</div>
+<template id="route-template">
+  <fieldset>
+    <legend></legend>
+    <div class="endpoint">
+      <div><label>Name<input data-field="name" placeholder="recent" required></label><div class="error"></div></div>
+      <div><label>HTTPS URL<input data-field="url" type="url" placeholder="https://api.example.org/recent" spellcheck="false" required></label><div class="error"></div></div>
+      <div><label>Price in tokens<input data-field="price" inputmode="decimal" placeholder="0.01" required></label><div class="error"></div></div>
+    </div>
+    <div class="toolbar">
+      <div class="atomic">Atomic units <output>—</output></div>
+      <button type="button" class="link remove">Remove</button>
+    </div>
+  </fieldset>
+</template>
 <div id="result" hidden>
   <div tabindex="-1" id="output"></div>
   <div class="actions" id="report-actions">
@@ -477,7 +588,66 @@ li span:not([data-label]){grid-column:1/-1}
 @media print{body,header,p{background:white;color:black}main{width:100%;margin:0}li,header{break-inside:avoid}}
 `;
 
+export function address(value) {
+  return typeof value === 'string' && /^0x[0-9a-f]{40}$/i.test(value) && !/^0x0{40}$/i.test(value);
+}
+
+function units(price, decimals) {
+  if (typeof price !== 'string' || price.length > 80 || !/^(0|[1-9]\d*)(\.\d+)?$/.test(price))
+    throw Error('Use a decimal price, for example 0.01.');
+  if (decimals === undefined) return;
+  const [whole, fraction = ''] = price.split('.');
+  if (fraction.length > decimals) throw Error('Too many fractional digits for this token.');
+  const amount = BigInt(whole + fraction.padEnd(decimals, '0'));
+  if (!amount) throw Error('Enter a price above zero.');
+  if (amount >= 2n ** 256n) throw Error('Price exceeds the uint256 limit.');
+  return String(amount);
+}
+
+export const maxRoutes = 50;
+
+// Partial amounts let the editor preview a price while other fields are blank.
+// Only compile() releases routes for use by the network client.
+export function inspectPolicy(policy, networks) {
+  const {network, asset, payTo, decimals, routes} = policy ?? {};
+  const errors = [];
+  const issue = (path, message) => errors.push({path,message});
+  if (!networks.has(network)) issue('network','Select Kite testnet or mainnet.');
+  for (const [key,value] of Object.entries({asset,payTo})) {
+    if (!address(value)) issue(key,'Enter a nonzero address with 0x and 40 hex digits.');
+  }
+  const precisionValid = Number.isInteger(decimals) && decimals >= 0 && decimals <= 36;
+  if (!precisionValid) issue('decimals','Use a whole number from 0 to 36.');
+  if (!Array.isArray(routes) || !routes.length || routes.length > maxRoutes) {
+    issue('routes','Include 1 to '+maxRoutes+' endpoints.');
+    return {errors,routes:[]};
+  }
+  const names = new Set();
+  const checked = routes.map((route,index) => {
+    const {name,url,price} = route ?? {};
+    const field = 'routes['+index+'].';
+    if (typeof name !== 'string' || !/^[\w-]{1,48}$/.test(name))
+      issue(field+'name','Use 1–48 letters, digits, underscores or hyphens.');
+    else if (names.has(name)) issue(field+'name','Choose a unique endpoint name.');
+    names.add(name);
+
+    let target;
+    if (typeof url === 'string') {
+      try { target = new URL(url); } catch { /* Report a field error below. */ }
+    }
+    if (!target || target.protocol !== 'https:' || target.username || target.password || target.href.includes('#'))
+      issue(field+'url','Use an HTTPS URL without credentials or a fragment.');
+
+    let amount;
+    try { amount = units(price,precisionValid ? decimals : undefined); }
+    catch (error) { issue(field+'price',error.message); }
+    return {name,url:target?.href,amount};
+  });
+  return {errors,routes:checked};
+}
+
 const samples = [{"version":1,"createdAt":"2026-12-19T12:00:00.000Z","network":"eip155:2368","decimals":18,"routes":[{"name":"recent","count":1,"hashes":{"resource.url":"a2314661305c81177d2fc3896590ed9a414ab515c6f731f29ff288c223b90620","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f","maxTimeoutSeconds":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602","timeoutList":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"}},{"name":"nearby","count":1,"hashes":{"resource.url":"aedb92ae5fe113c59b1603c4039e30fd37df7930e88106cdde176b02104a1c98","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f","maxTimeoutSeconds":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602","timeoutList":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"}}]},{"version":1,"createdAt":"2026-12-20T12:00:00.000Z","network":"eip155:2368","decimals":18,"routes":[{"name":"recent","count":1,"hashes":{"resource.url":"a2314661305c81177d2fc3896590ed9a414ab515c6f731f29ff288c223b90620","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"9b743d0c6b0c073fbb8d896ce114146d56c26892403396c2db187a218c704dad","maxTimeoutSeconds":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602","timeoutList":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"}},{"name":"nearby","count":1,"hashes":{"resource.url":"aedb92ae5fe113c59b1603c4039e30fd37df7930e88106cdde176b02104a1c98","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f","maxTimeoutSeconds":"a84008063efed1c9b2748f2e71222aaa0449298aeabd82ca3314caf81d9c981e","timeoutList":"a84008063efed1c9b2748f2e71222aaa0449298aeabd82ca3314caf81d9c981e"}},{"name":"risk","count":1,"hashes":{"resource.url":"2b4852148fb5a8f240d71f97b4173c8fac2cceef2a0fa64af598dc3e33f00803","scheme":"c9680df45a04a31d289589dee59ba91ccf7927d589105ff7a089fdd9a8f9e341","network":"de21e497dd017f09542ec8fed799c09ab87330b2dfc2d7f565578a837a4decfb","asset":"43e4a91d122a549dd89217e3d0e6033de8670f519141648a677d9cd585c35edd","payTo":"2dc6357c190cd010748f42cd7aab272b8677bd7226728ce42cd6dfc861013524","amount":"a04014b149962621b34f9a99a32089a93bd092965c209a9418de5fe61ea9548f","maxTimeoutSeconds":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602","timeoutList":"b3fdec1080bd5304b17453ce58e9cf4d2e259632d07e23a213a353f15294d602"}}]}];
+const samplePolicy = {"network":"eip155:2368","asset":"0x8E04D099b1a8Dd20E6caD4b2Ab2B405B98242ec9","decimals":18,"payTo":"0x1617Ae836b163d055DFa0655D9100f35864953f0","routes":[{"name":"recent","url":"https://quakepay-x402.vercel.app/v1/earthquakes/recent","price":"0.01"},{"name":"nearby","url":"https://quakepay-x402.vercel.app/v1/earthquakes/nearby?latitude=35&longitude=139&radiusKm=250","price":"0.01"}]};
 // Compiled into one offline page with the shared comparison and reporting code.
 const byId = id => document.getElementById(id);
 const slots = ['before','after'].map(id => ({
@@ -547,19 +717,21 @@ byId('swap').onclick = () => {
   before.input.focus();
 };
 
+function downloadFile(name,type,content) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([content],{type}));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
 function display(first, second, example) {
   const report = compareSnapshots(first, second);
   output.innerHTML = reportBody(report, example);
   output.querySelector('header').after(actions);
   back.textContent = example ? 'Use my files' : 'Change files';
-  save.onclick = () => {
-    const file = new Blob([render(report,example)], {type:'text/html'});
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(file);
-    link.download = example ? 'example.audit.html' : 'comparison.audit.html';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  };
+  save.onclick = () => downloadFile(example ? 'example.audit.html' : 'comparison.audit.html',
+    'text/html',render(report,example));
   byId('start').hidden = true;
   byId('result').hidden = false;
   output.focus();
@@ -584,6 +756,152 @@ back.onclick = () => {
   before.input.focus();
   window.scrollTo(0,0);
 };
+
+// The policy editor only prepares files. Network access stays in the CLI.
+const builder = byId('builder');
+const form = byId('policy');
+const endpoints = byId('routes');
+const feedback = byId('feedback');
+const settings = ['network','decimals','asset','payTo'];
+let nextId = 0;
+let submitted = false;
+
+byId('open-builder').onclick = () => {
+  byId('start').hidden = true;
+  builder.hidden = false;
+  builder.querySelector('h1').focus();
+  window.scrollTo(0,0);
+};
+byId('close-builder').onclick = () => {
+  builder.hidden = true;
+  byId('start').hidden = false;
+  byId('open-builder').focus();
+  window.scrollTo(0,0);
+};
+
+function addEndpoint(values = {}) {
+  const row = byId('route-template').content.firstElementChild.cloneNode(true);
+  const id = ++nextId;
+  for (const input of row.querySelectorAll('input')) {
+    const key = input.dataset.field;
+    const error = input.closest('div').querySelector('.error');
+    error.id = 'error-'+id+'-'+key;
+    input.setAttribute('aria-describedby',error.id);
+    input.value = values[key] ?? '';
+  }
+  row.querySelector('.remove').onclick = () => {
+    const focusRow = row.nextElementSibling ?? row.previousElementSibling;
+    row.remove();
+    updatePolicy();
+    focusRow.querySelector('input').focus();
+  };
+  endpoints.append(row);
+  return row;
+}
+
+function updatePolicy() {
+  feedback.textContent = '';
+  const rows = [...endpoints.children];
+  byId('route-count').textContent = rows.length+' / '+maxRoutes;
+  byId('add-route').disabled = rows.length >= maxRoutes;
+  const controls = new Map(settings.map(key => [key,byId(key)]));
+  const routes = rows.map((row,i) => {
+    row.querySelector('legend').textContent = 'Endpoint '+(i+1);
+    const remove = row.querySelector('.remove');
+    remove.hidden = rows.length === 1;
+    remove.setAttribute('aria-label','Remove endpoint '+(i+1));
+    const route = {};
+    for (const input of row.querySelectorAll('input')) {
+      const key = input.dataset.field;
+      controls.set('routes['+i+'].'+key,input);
+      route[key] = input.value.trim();
+    }
+    return route;
+  });
+  const digits = byId('decimals').value.trim();
+  const policy = {
+    network:byId('network').value,
+    asset:byId('asset').value.trim(),
+    decimals:/^\d+$/.test(digits) ? Number(digits) : null,
+    payTo:byId('payTo').value.trim(),
+    routes
+  };
+  const checked = inspectPolicy(policy,chains);
+  const problems = new Map(checked.errors.map(({path,message}) => [path,message]));
+  for (const [key,input] of controls) {
+    const error = byId(input.getAttribute('aria-describedby'));
+    const message = problems.get(key);
+    if (message && (submitted || input.dataset.touched)) {
+      input.setAttribute('aria-invalid','true');
+      error.textContent = message;
+    } else {
+      input.removeAttribute('aria-invalid');
+      error.textContent = '';
+    }
+  }
+  rows.forEach((row,i) => {
+    row.querySelector('output').textContent = checked.routes[i]?.amount ?? '—';
+  });
+  const json = checked.errors.length ? null : JSON.stringify(policy,null,2)+'\n';
+  byId('preview').textContent = json ?? 'Complete all fields to preview the file.';
+  return json;
+}
+
+byId('add-route').onclick = () => {
+  const row = addEndpoint();
+  updatePolicy();
+  row.querySelector('input').focus();
+};
+byId('fill-example').onclick = () => {
+  const dirty = endpoints.children.length > 1 || byId('network').value !== samplePolicy.network ||
+    [...form.querySelectorAll('input')].some(input => input.value);
+  if (dirty && !window.confirm('Replace the current policy with the testnet example?')) return;
+  for (const key of settings) {
+    byId(key).value = samplePolicy[key];
+    delete byId(key).dataset.touched;
+  }
+  submitted = false;
+  endpoints.replaceChildren();
+  samplePolicy.routes.forEach(addEndpoint);
+  updatePolicy();
+  byId('network').focus();
+};
+
+form.oninput = event => {
+  event.target.dataset.touched = 'true';
+  updatePolicy();
+};
+form.onsubmit = event => {
+  event.preventDefault();
+  submitted = true;
+  const json = updatePolicy();
+  feedback.classList.toggle('invalid',!json);
+  if (!json) {
+    feedback.textContent = 'Check the highlighted fields.';
+    form.querySelector('[aria-invalid]')?.focus();
+    return;
+  }
+  downloadFile('policy.json','application/json',json);
+  feedback.textContent = 'Download requested. Run the command below to check live quotes.';
+};
+
+byId('copy-command').onclick = async () => {
+  const command = byId('command');
+  try {
+    await navigator.clipboard.writeText(command.textContent);
+    byId('copy-result').textContent = 'Command copied.';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(command);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    byId('copy-result').textContent = 'Copy the selected command manually.';
+  }
+};
+
+addEndpoint();
+updatePolicy();
 
 </script>
 </body>

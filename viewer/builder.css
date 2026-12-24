@@ -1,0 +1,35 @@
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.panel>.toolbar{margin-bottom:22px}
+.toolbar h2{margin:0}
+#builder h1:focus{outline:none}
+#builder .division{border-top:1px solid #d8e2e5;padding-top:16px;margin-top:22px}
+#builder .link{min-height:44px;padding:6px 4px;border:none;background:transparent;color:#006952;font-size:14px}
+#builder .link:hover{text-decoration:underline}
+#builder .link:disabled{color:#617580;cursor:not-allowed;text-decoration:none}
+#builder .remove{color:#9c2436}
+.settings,.endpoint{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+.endpoint{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);margin-top:0}
+#builder input,#builder select{border:1px solid #b7cacd;border-radius:8px;background:white;min-height:44px;min-width:0;width:100%;padding:9px 10px;color:#132d39;font:15px system-ui;margin-top:6px}
+#builder #asset,#builder #payTo{font:14px ui-monospace,monospace}
+#builder details{padding-inline:16px;border-radius:10px}
+#builder summary{padding-block:12px}
+#builder select:focus-visible{outline:3px solid #168472;outline-offset:3px}
+#builder input[aria-invalid]{border-color:#ab394a;background:#fff5f5}
+#builder fieldset{margin:10px 0 16px;padding:12px 16px 6px;min-width:0;border:1px solid #d8e2e5;border-radius:12px;background:#f6f9f9}
+#builder legend{color:#435d69;font-size:13px;font-weight:650;padding:0 5px}
+#builder fieldset .toolbar{margin-top:4px;min-height:36px}
+.atomic{color:#506670;font-size:14px;flex:1;min-width:0}
+.atomic output{color:#006952;font-family:ui-monospace,monospace;font-weight:600}
+#feedback{color:#006952;font-size:14px}
+#feedback.invalid{color:#9c2436}
+#builder p{font-size:14px;color:#435d69;max-width:none;margin-top:8px}
+.command{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;background:#102e3b;color:#e2fff7;margin-top:12px;padding:12px 16px;border-radius:10px}
+.command code{font-size:14px}
+.command button{min-height:44px;padding:8px 12px}
+@media(max-width:680px){
+  .settings,.endpoint{grid-template-columns:minmax(0,1fr);gap:12px}
+  #builder fieldset{padding:10px 12px}
+  #builder input,#builder select,#builder #asset,#builder #payTo{font-size:16px}
+  #policy .primary,.command button{width:100%}
+  #builder>.toolbar{margin-bottom:14px}
+}

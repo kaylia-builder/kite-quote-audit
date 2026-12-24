@@ -8,7 +8,7 @@ const usage = `Usage: node src/cli.js policy.json [--snapshot FILE | --baseline 
        node src/cli.js --compare BEFORE AFTER [--html FILE]`;
 const help = `Check the prices, tokens and recipients your API quotes before taking payments.
 
-Open Compare.html to compare saved snapshots without a terminal.
+Open Compare.html to create a policy or compare saved snapshots offline.
 
 ${usage}
 

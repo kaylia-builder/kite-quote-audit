@@ -5,6 +5,7 @@ export function address(value) {
 function units(price, decimals) {
   if (typeof price !== 'string' || price.length > 80 || !/^(0|[1-9]\d*)(\.\d+)?$/.test(price))
     throw Error('Use a decimal price, for example 0.01.');
+  if (decimals === undefined) return;
   const [whole, fraction = ''] = price.split('.');
   if (fraction.length > decimals) throw Error('Too many fractional digits for this token.');
   const amount = BigInt(whole + fraction.padEnd(decimals, '0'));
@@ -48,10 +49,8 @@ export function inspectPolicy(policy, networks) {
       issue(field+'url','Use an HTTPS URL without credentials or a fragment.');
 
     let amount;
-    if (precisionValid) {
-      try { amount = units(price,decimals); }
-      catch (error) { issue(field+'price',error.message); }
-    }
+    try { amount = units(price,precisionValid ? decimals : undefined); }
+    catch (error) { issue(field+'price',error.message); }
     return {name,url:target?.href,amount};
   });
   return {errors,routes:checked};

@@ -67,19 +67,21 @@ byId('swap').onclick = () => {
   before.input.focus();
 };
 
+function downloadFile(name,type,content) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([content],{type}));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
 function display(first, second, example) {
   const report = compareSnapshots(first, second);
   output.innerHTML = reportBody(report, example);
   output.querySelector('header').after(actions);
   back.textContent = example ? 'Use my files' : 'Change files';
-  save.onclick = () => {
-    const file = new Blob([render(report,example)], {type:'text/html'});
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(file);
-    link.download = example ? 'example.audit.html' : 'comparison.audit.html';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  };
+  save.onclick = () => downloadFile(example ? 'example.audit.html' : 'comparison.audit.html',
+    'text/html',render(report,example));
   byId('start').hidden = true;
   byId('result').hidden = false;
   output.focus();

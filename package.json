@@ -1,6 +1,6 @@
 {
   "name": "kite-quote-audit",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -11,7 +11,7 @@
     "audit:quotes": "node --env-file-if-exists=.env src/cli.js",
     "test": "node --test",
     "test:browser": "node browser/viewer.mjs",
-    "build": "node --check src/html.js && node --check src/cli.js && node --check src/audit.js && node --check src/network.js && node --check src/snapshot.js && node --check viewer/app.js && node viewer/build.js --check && npm pack --dry-run",
+    "build": "node --check src/html.js && node --check src/cli.js && node --check src/audit.js && node --check src/network.js && node --check src/snapshot.js && node --check viewer/app.js && node --check viewer/builder.js && node --check src/policy.js && node viewer/build.js --check && npm pack --dry-run",
     "viewer": "node viewer/build.js"
   },
   "files": [

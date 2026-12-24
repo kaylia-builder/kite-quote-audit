@@ -33,6 +33,11 @@ test('invalid fields have separate paths and do not echo private input', () => {
   assert.throws(() => compile(policy),PolicyError);
 });
 
+test('both missing price and precision are reported on the first submission', () => {
+  const policy = {...example,decimals:null,routes:[{...example.routes[0],price:''}]};
+  assert.deepEqual(inspectPolicy(policy,chains).errors.map(e => e.path),['decimals','routes[0].price']);
+});
+
 test('invalid precision disables previews and excessive fractions never round', () => {
   for (const decimals of [null,37,-1,1.5,'18']) {
     const policy = {...example,decimals};

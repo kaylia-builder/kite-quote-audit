@@ -1,0 +1,74 @@
+<div id="builder" class="panel" hidden>
+  <div class="toolbar">
+    <h1 tabindex="-1">Create policy</h1>
+    <button id="close-builder">Back to compare</button>
+  </div>
+  <form id="policy" novalidate autocomplete="off">
+    <div class="toolbar">
+      <h2>Payment settings</h2>
+      <button type="button" id="fill-example" class="link">Load testnet example</button>
+    </div>
+    <div class="settings">
+      <div>
+        <label for="network">Network</label>
+        <select id="network" aria-describedby="network-error">
+          <option value="eip155:2368">Kite Testnet</option>
+          <option value="eip155:2366">Kite Mainnet</option>
+        </select>
+        <div class="error" id="network-error"></div>
+      </div>
+      <div>
+        <label for="decimals">Token decimals</label>
+        <input id="decimals" inputmode="numeric" placeholder="0–36" aria-describedby="decimals-error" required>
+        <div class="error" id="decimals-error"></div>
+      </div>
+      <div>
+        <label for="asset">Token contract</label>
+        <input id="asset" placeholder="0x…" spellcheck="false" aria-describedby="asset-error" required>
+        <div class="error" id="asset-error"></div>
+      </div>
+      <div>
+        <label for="payTo">Recipient address</label>
+        <input id="payTo" placeholder="0x…" spellcheck="false" aria-describedby="payTo-error" required>
+        <div class="error" id="payTo-error"></div>
+      </div>
+    </div>
+    <div class="toolbar division">
+      <h2>GET endpoints <small id="route-count"></small></h2>
+      <button type="button" id="add-route" class="link">+ Add endpoint</button>
+    </div>
+    <div id="routes"></div>
+    <details>
+      <summary>Review policy.json</summary>
+      <pre id="preview"></pre>
+    </details>
+    <div class="toolbar">
+      <button class="primary" type="submit">Download policy.json</button>
+      <span id="feedback" role="status"></span>
+    </div>
+  </form>
+  <div class="division">
+    <h2>Save a snapshot</h2>
+    <p>Put policy.json in the project folder. Run this command there with Node.js 22.12+.</p>
+    <div class="command">
+      <code id="command">node src/cli.js policy.json --snapshot before.snapshot.json</code>
+      <button id="copy-command">Copy command</button>
+    </div>
+    <div id="copy-result" class="info" role="status"></div>
+    <p>For the next check, change <code>before.snapshot.json</code> to <code>after.snapshot.json</code>. Only passing checks save a snapshot.</p>
+  </div>
+</div>
+<template id="route-template">
+  <fieldset>
+    <legend></legend>
+    <div class="endpoint">
+      <div><label>Name<input data-field="name" placeholder="recent" required></label><div class="error"></div></div>
+      <div><label>HTTPS URL<input data-field="url" type="url" placeholder="https://api.example.org/recent" spellcheck="false" required></label><div class="error"></div></div>
+      <div><label>Price in tokens<input data-field="price" inputmode="decimal" placeholder="0.01" required></label><div class="error"></div></div>
+    </div>
+    <div class="toolbar">
+      <div class="atomic">Atomic units <output>—</output></div>
+      <button type="button" class="link remove">Remove</button>
+    </div>
+  </fieldset>
+</template>

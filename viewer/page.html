@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Compare saved quotes · Kite Quote Audit</title>
+<title>Kite Quote Audit · Compare quotes and create policies</title>
 <style>
 /* shared */
 [hidden]{display:none!important}
@@ -18,9 +18,8 @@ button:active{transform:translateY(1px)}
 button:disabled{cursor:wait}
 main{max-width:880px;margin:clamp(18px,5vh,50px) auto}
 .bar{padding-bottom:16px}
-#start{background:white;border:1px solid #d8e2e5;border-radius:16px;padding:clamp(18px,3.8vw,36px)}
+.panel{background:white;border:1px solid #d8e2e5;border-radius:16px;padding:clamp(18px,3.8vw,36px)}
 h1{font-size:clamp(27px,4vw,36px);line-height:1.15;text-wrap:initial;letter-spacing:-.035em}
-#start h1{margin-bottom:24px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
 .pick>div{min-width:0}
 label{font-size:15px;display:block;font-weight:620}
@@ -54,13 +53,17 @@ input[aria-invalid]{border-color:#ab394a;background:#fff5f5}
   #report-actions button{flex:1 1 120px;padding:10px;font-size:14px}
   #result section{padding:14px 16px}
 }
+/* builder */
 </style>
 </head>
 <body>
 <main>
 <div class="bar"><!-- brand --><small>Files stay on this device</small></div>
-<div id="start">
-<h1>Compare saved quotes</h1>
+<div id="start" class="panel">
+<div class="toolbar">
+  <h1>Compare saved quotes</h1>
+  <button id="open-builder">Create policy</button>
+</div>
 <div class="pick">
   <div>
     <label for="before">Earlier snapshot</label>
@@ -85,11 +88,12 @@ input[aria-invalid]{border-color:#ab394a;background:#fff5f5}
 </div>
 <details>
   <summary>How do I get a snapshot?</summary>
-  <p>Ask your team for two snapshots, or run this command in the project with your policy.</p>
-  <pre>node src/cli.js policy.json --snapshot before.json</pre>
+  <p>Choose <strong>Create policy</strong> to set your expected prices, or use an existing policy in the project folder.</p>
+  <pre>node src/cli.js policy.json --snapshot before.snapshot.json</pre>
   <p>Only passing checks create snapshots. Use a new filename for each check.</p>
 </details>
 </div>
+<!-- builder -->
 <div id="result" hidden>
   <div tabindex="-1" id="output"></div>
   <div class="actions" id="report-actions">
