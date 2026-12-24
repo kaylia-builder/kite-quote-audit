@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {checkBuilder} from './policy.mjs';
 
 const root = new URL('../',import.meta.url);
 const path = file => fileURLToPath(new URL(file,root));
@@ -32,6 +33,7 @@ async function check(width) {
   };
 
   await fits();
+  await checkBuilder(page,width);
   await click('example');
   assert.match(await download(),/Example · Offline comparison/);
   await click('back');
