@@ -18,6 +18,22 @@ later. Check the endpoint names before sharing it.
 
 ![Example showing a changed price, a new endpoint and a changed time limit](docs/offline-comparison.png)
 
+## Create a policy
+
+1. Open [Compare.html](Compare.html) and choose **Create policy**. To try
+   the public demo, select **Load testnet example**.
+2. Verify the network, token contract, decimals and recipient independently.
+   Enter each trusted GET endpoint and its expected price in tokens.
+   Keep secrets out of URLs.
+3. Expand **Review policy.json** to check the full addresses and URLs.
+   Download the file into the repository root.
+4. With Node.js 22.12+, run the copied command there to save a snapshot.
+   Repeat with a new filename for the next check.
+
+Editing stays offline. The CLI contacts the network and saves a snapshot
+only when all checks pass. See the [developer guide](docs/CLI.md#policy-and-responses)
+for field rules.
+
 ## Check a current price
 
 A live report shows the expected price alongside what the API actually

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 — 2026-12-24
+
+- Create and review a policy offline in Compare.html. Start with a blank
+  form or the public testnet example, then download policy.json.
+- Use the same validation and exact token conversion in the editor and CLI.
+  Show field errors and atomic amounts while editing up to 50 endpoints.
+- Copy a snapshot command and keep the current draft when switching views.
+  Add browser tests for policy editing, preview and export.
+
 ## 0.7.0 — 2026-12-23
 
 - Identify invalid amounts by payment option. Distinguish currency issues

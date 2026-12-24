@@ -52,6 +52,12 @@ It exercises example and file exports, keyboard access to details, inline
 errors, a late file read, reversed and identical inputs, and the position
 of actions above 50 changes. It fails on unexpected network requests.
 
-After changes to viewer/ or the shared rendering and comparison modules,
+test/policy.test.js checks validation paths, exact atomic amounts, invalid
+precision, the uint256 limit and endpoint counts. browser/policy.mjs checks
+both networks, incomplete forms, duplicate names, preview and download
+agreement, CLI compatibility, draft retention and manual command copying
+when the clipboard is unavailable.
+
+After changes to viewer/, shared modules or policy.example.json,
 run `npm run viewer` before testing. Include the generated Compare.html
 with the source changes.

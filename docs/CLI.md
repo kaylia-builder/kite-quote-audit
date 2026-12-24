@@ -39,7 +39,18 @@ Run `node src/cli.js policy.example.json` from the root. The npm wrapper
 also reads an optional .env file. KITE_TIMEOUT_MS is a per-request integer
 from 100 to 60000, default 12000. Each route gets a separate timeout.
 
-Use policy.example.json as a complete input. Set network to eip155:2368
+To build a policy locally, open [Compare.html](../Compare.html) and choose
+**Create policy**. **Load testnet example** fills in the public QuakePay
+settings. Check the atomic units for each price and expand **Review policy.json**
+before downloading. The editor checks the format offline. Verify addresses,
+token precision and prices with a trusted source. Switching views keeps your
+draft in memory. Download it before reloading or closing the page.
+
+Save the download as `policy.json` in the repository root and run the copied
+command there. Use a fresh path such as `after.snapshot.json` for a second
+capture. Keep the same endpoint names across checks.
+
+For manual editing, start with policy.example.json. Set network to eip155:2368
 (testnet) or eip155:2366 (mainnet). Set asset and payTo to nonzero 20-byte
 hex addresses, decimals to an integer from 0 to 36. Provide 1–50 routes.
 Names must be unique and contain 1–48 ASCII letters, digits, underscores
