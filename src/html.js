@@ -1,7 +1,7 @@
 const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const badge = (text, tone) => `<b class="tag ${tone}">${escape(text)}</b>`;
 const networkName = network => network === 'eip155:2368' ? 'Kite Testnet' : 'Kite Mainnet';
-const timestamp = date => new Date(date).toISOString().slice(0,19).replace('T',' ') + ' UTC';
+const timestamp = date => new Date(date).toISOString().slice(0,-1).replace('T',' ') + ' UTC';
 
 const labels = {
   amount:'Price', payTo:'Recipient', asset:'Payment token', network:'Payment network',

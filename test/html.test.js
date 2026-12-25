@@ -71,6 +71,15 @@ test('the main report states the expected and observed decimals without converti
   assert.doesNotMatch(summary,/0\.01|0\.02/);
 });
 
+test('captures within one second remain distinct in the visible report', () => {
+  const after = {createdAt:'2026-12-20T12:00:00.001Z',network:'eip155:2368',routeCount:2,decimals:18};
+  const before = {...after,createdAt:'2026-12-20T12:00:00.999Z'};
+  const page = render({mode:'offline',ok:true,before,after,changes:[]});
+  assert.match(page,/first snapshot is newer/);
+  assert.ok(page.includes('<time>2026-12-20 12:00:00.999 UTC</time>'));
+  assert.ok(page.includes('<time>2026-12-20 12:00:00.001 UTC</time>'));
+});
+
 test('reverse comparisons keep their direction and recipient warning in exported reports', () => {
   const after = {createdAt:'2026-12-20T12:00:00.000Z',network:'eip155:2368',routeCount:2,decimals:18};
   const before = {...after,createdAt:'2026-12-21T12:00:00.000Z'};

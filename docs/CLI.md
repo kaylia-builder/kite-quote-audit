@@ -188,7 +188,9 @@ A successfully saved snapshot remains on disk if HTML writing then fails.
 
 The interactive [viewer](../Compare.html) accepts two local snapshots up to
 1 MiB each. Its example uses synthetic snapshots. Check the date, network
-and endpoint count below each file. Identical contents trigger a reminder.
+and endpoint count below each file. Capture times include milliseconds.
+A reminder appears when the capture time and all compared terms match,
+regardless of JSON formatting, key order or endpoint order.
 If the first file is newer, **Swap files** exchanges the inputs. You can
 also keep their order. The viewer and exported HTML both flag reverse
 comparisons, including reports from the CLI.

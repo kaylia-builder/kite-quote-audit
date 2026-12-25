@@ -14,11 +14,12 @@ function refresh() {
   byId('compare').disabled = slots.some(slot => slot.reading);
   const both = before.data && after.data;
   const reversed = both && Date.parse(before.data.createdAt) > Date.parse(after.data.createdAt);
-  const identical = both && before.text === after.text;
+  const identical = both && before.data.createdAt === after.data.createdAt &&
+    compareTerms(before.data,after.data).length === 0;
   byId('order').hidden = !reversed && !identical;
   byId('swap').hidden = !reversed;
   byId('notice').textContent = reversed ? 'The first snapshot is newer.' :
-    identical ? 'Both snapshots have identical contents.' : '';
+    identical ? 'Both snapshots have the same capture time and payment terms.' : '';
 }
 
 function problem(slot, message) {
@@ -30,7 +31,7 @@ async function inspect(slot) {
   // A slower read must never replace a newer selection or clear its error.
   const revision = ++slot.revision;
   const file = slot.input.files[0];
-  slot.data = slot.text = null;
+  slot.data = null;
   slot.error.textContent = slot.info.textContent = '';
   slot.input.removeAttribute('aria-invalid');
   slot.reading = true;
@@ -44,7 +45,6 @@ async function inspect(slot) {
     if (data?.version === undefined && data?.asset && data?.payTo && data?.routes)
       return problem(slot,'This is a policy. Choose a snapshot instead.');
     slot.data = validate(data);
-    slot.text = text;
     const count = data.routes.length;
     slot.info.textContent = timestamp(data.createdAt) + '\n' + networkName(data.network) +
       ' · ' + count + (count === 1 ? ' endpoint' : ' endpoints');

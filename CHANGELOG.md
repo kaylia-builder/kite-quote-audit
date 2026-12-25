@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — 2026-12-25
+
+- Show milliseconds in snapshot selection and HTML reports so users can
+  distinguish captures made within the same second.
+- Detect matching capture times and payment terms across JSON formatting,
+  key order and endpoint order changes.
+
 ## 0.8.0 — 2026-12-24
 
 - Create and review a policy offline in Compare.html. Start with a blank

@@ -47,12 +47,35 @@ async function check(width) {
   await el('before').setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.alloc(1024*1024+1)});
   await page.getByText(/1 MiB/).waitFor();
   await pick('before','examples/before.json');
-  await page.getByText(/identical contents/).waitFor();
+  const duplicate = page.getByText(/same capture time and payment terms/);
+  await duplicate.waitFor();
+  const sample = JSON.parse(await readFile(path('examples/before.json'),'utf8'));
+  const loadSnapshot = async (id,data) => {
+    await el(id).setInputFiles({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+    await el(id+'-info').waitFor();
+  };
+  const {routes,...metadata} = sample;
+  await loadSnapshot('after',{routes:[...routes].reverse(),...metadata});
+  await duplicate.waitFor();
+  await loadSnapshot('after',{...sample,decimals:6});
+  assert.equal(await el('order').isVisible(),false);
+  await loadSnapshot('after',{...sample,createdAt:'2026-12-25T01:02:03.001Z'});
+  await loadSnapshot('before',{...sample,createdAt:'2026-12-25T01:02:03.999Z'});
+  await el('swap').waitFor();
+  assert.match(await el('before-info').innerText(),/03\.999 UTC/);
+  assert.match(await el('after-info').innerText(),/03\.001 UTC/);
+  await fits();
+  await click('swap');
+  await el('before-info').waitFor();
+  await el('after-info').waitFor();
+  assert.equal(await el('order').isVisible(),false);
   assert.equal(await el('before').getAttribute('aria-invalid'),null);
   await click('compare');
   await page.getByText('No observed changes').waitFor();
   await click('back');
 
+  await pick('after','examples/before.json');
+  await el('after-info').waitFor();
   await pick('before','examples/after.json');
   await el('swap').waitFor();
   await fits();
