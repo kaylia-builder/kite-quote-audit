@@ -3,11 +3,17 @@
     <h1 tabindex="-1">Create policy</h1>
     <button id="close-builder">Back to compare</button>
   </div>
+  <input hidden type="file" id="policy-file" accept=".json,application/json">
   <form id="policy" novalidate autocomplete="off">
     <div class="toolbar">
       <h2>Payment settings</h2>
-      <button type="button" id="fill-example" class="link">Load testnet example</button>
+      <div class="actions">
+        <button type="button" id="import-policy" class="link">Import policy</button>
+        <button type="button" id="fill-example" class="link">Load testnet example</button>
+      </div>
     </div>
+    <div class="error" id="import-error" role="alert"></div>
+    <div class="info" id="import-status" role="status"></div>
     <div class="settings">
       <div>
         <label for="network">Network</label>

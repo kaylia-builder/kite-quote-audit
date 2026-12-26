@@ -6,6 +6,15 @@ const feedback = byId('feedback');
 const settings = ['network','decimals','asset','payTo'];
 let nextId = 0;
 let submitted = false;
+let importRevision = 0;
+const policyFile = byId('policy-file');
+const importError = byId('import-error');
+const importStatus = byId('import-status');
+
+function clearImport() {
+  importRevision++;
+  importError.textContent = importStatus.textContent = '';
+}
 
 byId('open-builder').onclick = () => {
   byId('start').hidden = true;
@@ -14,6 +23,7 @@ byId('open-builder').onclick = () => {
   window.scrollTo(0,0);
 };
 byId('close-builder').onclick = () => {
+  clearImport();
   builder.hidden = true;
   byId('start').hidden = false;
   byId('open-builder').focus();
@@ -41,6 +51,7 @@ function addEndpoint(values = {}) {
 }
 
 function updatePolicy() {
+  clearImport();
   feedback.textContent = '';
   const rows = [...endpoints.children];
   byId('route-count').textContent = rows.length+' / '+maxRoutes;
@@ -93,19 +104,67 @@ byId('add-route').onclick = () => {
   updatePolicy();
   row.querySelector('input').focus();
 };
-byId('fill-example').onclick = () => {
+function replacePolicy(policy,source) {
   const dirty = endpoints.children.length > 1 || byId('network').value !== samplePolicy.network ||
     [...form.querySelectorAll('input')].some(input => input.value);
-  if (dirty && !window.confirm('Replace the current policy with the testnet example?')) return;
+  if (dirty && !window.confirm('Replace the current policy with '+source+'?')) return false;
   for (const key of settings) {
-    byId(key).value = samplePolicy[key];
+    byId(key).value = policy[key];
     delete byId(key).dataset.touched;
   }
   submitted = false;
   endpoints.replaceChildren();
-  samplePolicy.routes.forEach(addEndpoint);
+  policy.routes.forEach(addEndpoint);
   updatePolicy();
   byId('network').focus();
+  return true;
+}
+
+byId('fill-example').onclick = () => {
+  clearImport();
+  replacePolicy(samplePolicy,'the testnet example');
+};
+
+function importProblem(policy) {
+  if (policy?.version === 1 && policy.createdAt)
+    return 'This is a snapshot. Choose a policy file instead.';
+  const [issue] = inspectPolicy(policy,chains).errors;
+  if (issue) return issue.path+' — '+issue.message;
+  // Reject anything the form would silently discard or change on export.
+  if (Object.keys(policy).some(key => !settings.includes(key) && key !== 'routes') ||
+      policy.routes.some(route => Object.keys(route).some(key => !['name','url','price'].includes(key))))
+    return 'This policy contains extra fields the editor cannot preserve.';
+  if (policy.routes.some(({url}) => url !== url.trim() || /[\r\n]/.test(url)))
+    return 'Remove line breaks and surrounding spaces from endpoint URLs.';
+}
+
+byId('import-policy').onclick = () => policyFile.click();
+policyFile.onchange = async () => {
+  const file = policyFile.files[0];
+  if (!file) return;
+  policyFile.value = '';
+  clearImport();
+  const revision = importRevision;
+  if (file.size > 1024*1024) {
+    importError.textContent = 'Choose a policy no larger than 1 MiB.';
+    return;
+  }
+  let policy;
+  try {
+    const text = await file.text();
+    if (revision !== importRevision) return;
+    policy = JSON.parse(text);
+  } catch {
+    if (revision === importRevision) importError.textContent = 'Choose a readable JSON policy file.';
+    return;
+  }
+  const problem = importProblem(policy);
+  if (problem) {
+    importError.textContent = problem;
+    return;
+  }
+  if (replacePolicy(policy,'the selected file'))
+    importStatus.textContent = 'Policy imported. Verify addresses and endpoints before running the CLI.';
 };
 
 form.oninput = event => {
