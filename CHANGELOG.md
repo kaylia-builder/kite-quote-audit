@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 — 2026-12-26
+
+- Import a saved policy in Compare.html, edit it offline and download a copy.
+- Validate imports before replacing a draft. Preserve the draft on errors,
+  cancelled replacements and late file reads.
+
 ## 0.8.1 — 2026-12-25
 
 - Show milliseconds in snapshot selection and HTML reports so users can

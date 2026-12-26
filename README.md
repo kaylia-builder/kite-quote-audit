@@ -18,10 +18,11 @@ later. Check the endpoint names before sharing it.
 
 ![Example showing a changed price, a new endpoint and a changed time limit](docs/offline-comparison.png)
 
-## Create a policy
+## Create or edit a policy
 
-1. Open [Compare.html](Compare.html) and choose **Create policy**. To try
-   the public demo, select **Load testnet example**.
+1. Open [Compare.html](Compare.html) and choose **Create policy**.
+   Start blank, select **Import policy** to edit a saved JSON file, or
+   choose **Load testnet example** to try the demo.
 2. Verify the network, token contract, decimals and recipient independently.
    Enter each trusted GET endpoint and its expected price in tokens.
    Keep secrets out of URLs.

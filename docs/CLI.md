@@ -46,6 +46,12 @@ before downloading. The editor checks the format offline. Verify addresses,
 token precision and prices with a trusted source. Switching views keeps your
 draft in memory. Download it before reloading or closing the page.
 
+Use **Import policy** to reopen a trusted JSON policy up to 1 MiB.
+The editor validates it locally before asking to replace a draft. It rejects
+unknown fields and URLs with line breaks or surrounding whitespace to avoid
+losing data. An invalid file or a cancelled replacement leaves the draft
+intact. Download a new copy to save edits. The original file stays unchanged.
+
 Save the download as `policy.json` in the repository root and run the copied
 command there. Use a fresh path such as `after.snapshot.json` for a second
 capture. Keep the same endpoint names across checks.

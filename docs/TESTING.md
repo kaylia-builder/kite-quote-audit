@@ -54,7 +54,8 @@ of actions above 50 changes. It fails on unexpected network requests.
 
 test/policy.test.js checks validation paths, exact atomic amounts, invalid
 precision, the uint256 limit and endpoint counts. browser/policy.mjs checks
-both networks, incomplete forms, duplicate names, preview and download
+both networks, import and export of exact prices, rejected imports,
+cancelled replacements, incomplete forms, duplicate names, preview and download
 agreement, CLI compatibility, draft retention and manual command copying
 when the clipboard is unavailable.
 
